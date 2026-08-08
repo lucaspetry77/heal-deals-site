@@ -1,19 +1,50 @@
 ---
+import { getCollection } from 'astro:content';
 import { Image } from 'astro:assets';
 import logoPreta from '../assets/logos/logo-heal-preta.png';
+import { slugificar } from '../lib/slug';
 
-// Navbar provisória das páginas internas (fundo claro).
-// Dropdown de Marcas e busca expansível serão portados da navbar da hero em sessão de design.
+// Navbar das páginas internas (fundo claro): mesmos itens e comportamento da navbar da hero
+// (dropdown Marcas, Sobre nós, Como funciona, busca expansível), mas em linha única —
+// lockup logo + subtítulo à esquerda e itens à direita, com respiro das bordas.
+const pecas = await getCollection('relogios');
+const marcas = [...new Set(pecas.map((p) => p.data.marca))].sort();
 ---
 
 <header class="site-header">
-  <a class="brand" href="/" aria-label="HEAL — página inicial">
-    <Image src={logoPreta} alt="HEAL" width={110} densities={[1, 2]} />
+  <a class="logo-lockup" href="/" aria-label="HEAL — página inicial">
+    <Image class="logo" src={logoPreta} alt="HEAL" width={96} densities={[1, 2, 3]} />
+    <span class="lockup-divider"></span>
+    <span class="tagline"><span>Loja de</span><span>Relógios</span><span>Vintage</span></span>
   </a>
-  <nav aria-label="Navegação principal">
-    <a class="nav-item" href="/relogios">Relógios</a>
-    <a class="nav-item" href="/sobre-nos">Sobre nós</a>
-    <a class="nav-item" href="/como-funciona">Como funciona</a>
+
+  <nav class="navbar" aria-label="Navegação principal">
+    <div class="menu-marcas">
+      <button class="nav-item marcas-btn" aria-haspopup="true" aria-expanded="false">
+        Marcas
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6l5 5 5-5"></path></svg>
+      </button>
+      <div class="dropdown" role="menu">
+        <a class="all" href="/relogios/" role="menuitem">Ver todas</a>
+        {
+          marcas.map((marca) => (
+            <a href={`/marcas/${slugificar(marca)}/`} role="menuitem">
+              {marca}
+            </a>
+          ))
+        }
+      </div>
+    </div>
+    <a class="nav-item" href="/sobre-nos/">Sobre nós</a>
+    <a class="nav-item" href="/como-funciona/">Como funciona</a>
+    <div class="search">
+      <div class="search-box">
+        <input type="text" placeholder="Buscar peça, marca, referência..." />
+      </div>
+      <button class="search-btn" aria-label="Pesquisar">
+        <svg viewBox="0 0 16 16" fill="none" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg>
+      </button>
+    </div>
   </nav>
 </header>
 
@@ -23,21 +54,52 @@ import logoPreta from '../assets/logos/logo-heal-preta.png';
     align-items: center;
     justify-content: space-between;
     gap: 2rem;
-    padding: 1.4rem clamp(1.5rem, 5vw, 4.5rem);
+    padding: 1.1rem clamp(2rem, 6vw, 5.5rem);
     border-bottom: 1px solid var(--line-ink);
+    position: relative;
+    z-index: 30;
   }
 
-  .brand img {
-    width: clamp(4.6rem, 8vw, 6rem);
+  /* lockup — mesmo desenho da hero, em escala menor e cores de tema claro */
+  .logo-lockup {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    text-decoration: none;
+  }
+  .logo {
+    display: block;
+    width: clamp(3.8rem, 6vw, 4.8rem);
     height: auto;
   }
+  .lockup-divider {
+    width: 1px;
+    align-self: stretch;
+    background: var(--line-ink);
+  }
+  .tagline {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.32em;
+    text-align: left;
+    font-family: var(--display);
+    font-weight: 400;
+    font-stretch: 105%;
+    font-size: clamp(0.5rem, 0.9vw, 0.58rem);
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    line-height: 1;
+  }
 
-  nav {
+  /* navbar — mesmos valores da hero, cores invertidas */
+  .navbar {
     display: flex;
     align-items: center;
     gap: 2.4rem;
+    position: relative;
   }
-
   .nav-item {
     font-family: var(--display);
     font-weight: 500;
@@ -46,10 +108,13 @@ import logoPreta from '../assets/logos/logo-heal-preta.png';
     text-transform: uppercase;
     color: var(--ink);
     text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
     padding: 0.4rem 0;
     position: relative;
+    transition: color 0.3s;
   }
-
   .nav-item::after {
     content: '';
     position: absolute;
@@ -62,20 +127,179 @@ import logoPreta from '../assets/logos/logo-heal-preta.png';
     transform-origin: left;
     transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-
   .nav-item:hover::after {
     transform: scaleX(1);
   }
+  .nav-item svg {
+    width: 0.7rem;
+    height: 0.7rem;
+    transition: transform 0.3s;
+  }
+  .menu-marcas.open .nav-item svg {
+    transform: rotate(180deg);
+  }
+
+  /* dropdown */
+  .menu-marcas {
+    position: relative;
+  }
+  .dropdown {
+    position: absolute;
+    top: calc(100% + 0.8rem);
+    left: 50%;
+    transform: translate(-50%, -6px);
+    min-width: 13rem;
+    background: rgba(250, 250, 248, 0.88);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--line-ink);
+    padding: 0.5rem 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.3s,
+      transform 0.3s,
+      visibility 0.3s;
+  }
+  .menu-marcas.open .dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+  .dropdown a {
+    display: block;
+    padding: 0.7rem 1.3rem;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    text-decoration: none;
+    text-align: left;
+    transition:
+      color 0.25s,
+      background 0.25s,
+      padding-left 0.25s;
+  }
+  .dropdown a:hover {
+    color: var(--ink);
+    background: rgba(16, 16, 16, 0.05);
+    padding-left: 1.6rem;
+  }
+  .dropdown a.all {
+    border-bottom: 1px solid var(--line-ink);
+    color: var(--ink);
+    margin-bottom: 0.3rem;
+  }
+
+  /* busca */
+  .search {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+  }
+  .search-btn {
+    display: grid;
+    place-items: center;
+    padding: 0.4rem;
+    transition: opacity 0.3s;
+  }
+  .search-btn svg {
+    width: 1rem;
+    height: 1rem;
+    stroke: var(--ink);
+  }
+  .search-btn:hover {
+    opacity: 0.7;
+  }
+  .search-box {
+    width: 0;
+    overflow: hidden;
+    transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+    display: flex;
+    align-items: center;
+  }
+  .search.open .search-box {
+    width: min(15rem, 42vw);
+  }
+  .search-box input {
+    width: 100%;
+    background: rgba(250, 250, 248, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--line-ink);
+    border-right: none;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-weight: 300;
+    font-size: 0.82rem;
+    padding: 0.55rem 0.9rem;
+    outline: none;
+  }
+  .search-box input::placeholder {
+    color: rgba(16, 16, 16, 0.45);
+  }
+  .search.open .search-btn {
+    border: 1px solid var(--line-ink);
+    background: rgba(250, 250, 248, 0.7);
+    backdrop-filter: blur(10px);
+    padding: 0.55rem 0.7rem;
+  }
 
   @media (prefers-reduced-motion: reduce) {
-    .nav-item::after {
+    .nav-item::after,
+    .dropdown,
+    .search-box {
       transition-duration: 0.01ms;
     }
   }
 
-  @media (max-width: 720px) {
-    nav {
-      gap: 1.3rem;
+  @media (max-width: 860px) {
+    .site-header {
+      padding-inline: clamp(1.2rem, 4vw, 2rem);
+      gap: 1rem;
+    }
+    .navbar {
+      gap: 1.2rem;
+    }
+    .lockup-divider,
+    .tagline {
+      display: none;
     }
   }
 </style>
+
+<script>
+  // mesmo comportamento do dropdown/busca da hero, escopado ao header interno
+  const header = document.querySelector('.site-header');
+  if (header) {
+    const menu = header.querySelector('.menu-marcas')!;
+    const btn = header.querySelector('.marcas-btn')!;
+    const search = header.querySelector('.search')!;
+    const searchBtn = header.querySelector('.search-btn')!;
+    const input = header.querySelector('.search-box input') as HTMLInputElement;
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = menu.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(open));
+      search.classList.remove('open');
+    });
+    searchBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = search.classList.toggle('open');
+      menu.classList.remove('open');
+      if (open) setTimeout(() => input.focus(), 250);
+    });
+    document.addEventListener('click', (e) => {
+      if (!menu.contains(e.target as Node)) menu.classList.remove('open');
+      if (!search.contains(e.target as Node)) search.classList.remove('open');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        menu.classList.remove('open');
+        search.classList.remove('open');
+      }
+    });
+    input.addEventListener('click', (e) => e.stopPropagation());
+  }
+</script>

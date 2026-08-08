@@ -13,6 +13,8 @@ interface Props {
   comWhatsAppFloat?: boolean;
   /** Na home o botão flutuante só aparece depois de rolar a hero (ver CLAUDE.md). */
   apareceAposHero?: boolean;
+  /** Mensagem pré-preenchida do botão flutuante (ex: página de peça inclui o modelo). */
+  mensagemFloat?: string;
 }
 
 const {
@@ -21,6 +23,7 @@ const {
   comNavbar = true,
   comWhatsAppFloat = true,
   apareceAposHero = false,
+  mensagemFloat,
 } = Astro.props;
 ---
 
@@ -38,6 +41,6 @@ const {
   <body>
     {comNavbar && <Navbar />}
     <slot />
-    {comWhatsAppFloat && <WhatsAppFloat apareceAposHero={apareceAposHero} />}
+    {comWhatsAppFloat && <WhatsAppFloat apareceAposHero={apareceAposHero} mensagem={mensagemFloat} />}
   </body>
 </html>

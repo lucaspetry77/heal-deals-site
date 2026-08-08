@@ -55,6 +55,7 @@ Título padronizado em todo o site: **Nome** grande + **ano** menor em linha pr�
 - Link padrão: `https://wa.me/5551997662698?text=<mensagem urlencoded>`
 - Mensagem pré-preenchida na página da peça: `Olá! Tenho interesse no [nome da peça]. Pode me ajudar?`
 - Mensagem genérica (botão flutuante fora de peça): `Olá! Vim pelo site da HEAL. Pode me ajudar?`
+- Mensagem do botão flutuante em página de peça (modular por modelo): `Olá! Vim pelo site da HEAL e estou interessado no modelo [nome da peça]. Pode me ajudar?`
 - **Botão flutuante em todas as páginas, EXCETO sobre a hero da home** (aparece após rolar a hero; nas demais páginas, sempre visível).
 - CTA "Saber mais" da home leva à página da peça; na página da peça o CTA primário é o WhatsApp.
 - Tracking de cliques do botão: **pendente proposital** (ver Pendências).

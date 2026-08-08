@@ -6,6 +6,7 @@ import TituloPeca from '../../components/TituloPeca.astro';
 import TabelaSpecs from '../../components/TabelaSpecs.astro';
 import CTAWhatsApp from '../../components/CTAWhatsApp.astro';
 import { formatarPreco } from '../../lib/format';
+import { mensagemFloatModelo } from '../../lib/whatsapp';
 
 export async function getStaticPaths() {
   const pecas = await getCollection('relogios');
@@ -18,7 +19,11 @@ const { Content } = await render(peca);
 const vendido = status === 'vendido';
 ---
 
-<BaseLayout title={`${nome} (${ano}) — HEAL`} description={`${nome}, ${ano}. Peça da curadoria HEAL de relógios vintage.`}>
+<BaseLayout
+  title={`${nome} (${ano}) — HEAL`}
+  description={`${nome}, ${ano}. Peça da curadoria HEAL de relógios vintage.`}
+  mensagemFloat={mensagemFloatModelo(nome)}
+>
   <main class="container">
     <div class="fotos">
       {

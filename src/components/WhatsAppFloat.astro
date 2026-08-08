@@ -3,17 +3,19 @@ import { linkWhatsApp } from '../lib/whatsapp';
 
 // Botão flutuante presente em todas as páginas.
 // Com `apareceAposHero`, começa oculto e só aparece quando a hero (#hero) sai da viewport.
+// `mensagem` troca a mensagem pré-preenchida (ex: página de peça inclui o modelo).
 interface Props {
   apareceAposHero?: boolean;
+  mensagem?: string;
 }
 
-const { apareceAposHero = false } = Astro.props;
+const { apareceAposHero = false, mensagem } = Astro.props;
 ---
 
 <a
   class="whatsapp-float"
   class:list={{ 'apos-hero': apareceAposHero }}
-  href={linkWhatsApp()}
+  href={linkWhatsApp(mensagem)}
   target="_blank"
   rel="noopener"
   aria-label="Conversar com a HEAL no WhatsApp"

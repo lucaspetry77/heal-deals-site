@@ -10,3 +10,8 @@ export function linkWhatsApp(mensagem: string = MENSAGEM_GENERICA): string {
 export function linkWhatsAppPeca(nomePeca: string): string {
   return linkWhatsApp(`Olá! Tenho interesse no ${nomePeca}. Pode me ajudar?`);
 }
+
+// Mensagem do botão flutuante quando o usuário está numa página de peça
+export function mensagemFloatModelo(modelo: string): string {
+  return `Olá! Vim pelo site da HEAL e estou interessado no modelo ${modelo}. Pode me ajudar?`;
+}
