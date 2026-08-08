@@ -1,0 +1,70 @@
+---
+interface Props {
+  especificacoes: Record<string, string>;
+}
+
+const { especificacoes } = Astro.props;
+
+// Rótulos de exibição das chaves típicas do schema; chave desconhecida cai no fallback capitalizado.
+const rotulos: Record<string, string> = {
+  referencia: 'Referência',
+  calibre: 'Calibre',
+  caixa: 'Caixa',
+  diametro: 'Diâmetro',
+  pulseira: 'Pulseira',
+  condicao: 'Condição',
+  procedencia: 'Procedência',
+  acompanha: 'Acompanha',
+};
+
+const linhas = Object.entries(especificacoes);
+---
+
+{
+  linhas.length > 0 && (
+    <table class="specs">
+      <tbody>
+        {linhas.map(([chave, valor]) => (
+          <tr>
+            <th scope="row">{rotulos[chave] ?? chave}</th>
+            <td>{valor}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+<style>
+  .specs {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  tr {
+    border-bottom: 1px solid var(--line-ink);
+  }
+
+  th,
+  td {
+    padding: 0.85rem 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    width: 38%;
+    padding-right: 1.5rem;
+  }
+
+  td {
+    font-size: 0.95rem;
+    font-weight: 400;
+  }
+</style>

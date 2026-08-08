@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CTAWhatsApp from '../components/CTAWhatsApp.astro';
+
+// Estrutura do processo conforme CLAUDE.md: ver → conversar no WhatsApp → garantias → envio.
+// Textos finais: escrever com o dono.
+const etapas = [
+  { titulo: 'Veja a peça', texto: '[PENDENTE — texto sobre explorar o catálogo e as fotos/história de cada peça.]' },
+  { titulo: 'Converse no WhatsApp', texto: '[PENDENTE — texto sobre tirar dúvidas e negociar direto com o curador.]' },
+  { titulo: 'Garantias', texto: '[PENDENTE — texto sobre autenticidade, condição e garantias oferecidas.]' },
+  { titulo: 'Envio', texto: '[PENDENTE — texto sobre envio seguro / entrega.]' },
+];
+---
+
+<BaseLayout title="Como funciona — HEAL">
+  <main class="container">
+    <h1 class="label">Como funciona</h1>
+    <ol>
+      {
+        etapas.map((etapa) => (
+          <li>
+            <h2>{etapa.titulo}</h2>
+            <p>{etapa.texto}</p>
+          </li>
+        ))
+      }
+    </ol>
+    <CTAWhatsApp />
+  </main>
+</BaseLayout>
+
+<style>
+  main {
+    margin: 3.5rem auto 6rem;
+    max-width: 46rem;
+  }
+
+  h1 {
+    margin-bottom: 2rem;
+  }
+
+  ol {
+    list-style: none;
+    display: grid;
+    gap: 2.2rem;
+    margin-bottom: 3rem;
+    counter-reset: etapa;
+  }
+
+  li {
+    counter-increment: etapa;
+  }
+
+  h2 {
+    font-family: var(--display);
+    font-weight: 500;
+    font-stretch: 108%;
+    font-size: 1.15rem;
+  }
+
+  h2::before {
+    content: counter(etapa, decimal-leading-zero) ' — ';
+    color: var(--ink-dim);
+    font-weight: 400;
+  }
+
+  p {
+    margin-top: 0.5rem;
+    line-height: 1.7;
+    color: var(--ink-dim);
+  }
+</style>

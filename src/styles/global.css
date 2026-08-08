@@ -1,0 +1,66 @@
+/* Tokens de partida — ver CLAUDE.md. Nomes iguais aos da hero de referência
+   (--line = linha sobre fundo escuro) pra facilitar o port 1:1. */
+:root {
+  --white: #fafaf8;
+  --white-dim: rgba(250, 250, 248, 0.72);
+  --ink: #101010;
+  --ink-dim: rgba(16, 16, 16, 0.6);
+  --line: rgba(250, 250, 248, 0.28);
+  --line-ink: rgba(16, 16, 16, 0.14);
+  --sans: 'Hanken Grotesk Variable', sans-serif;
+  --display: 'Archivo Variable', sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--white);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* label padrão: uppercase, letterspacing largo, corpo pequeno */
+.label {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.container {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding-inline: clamp(1.5rem, 5vw, 4.5rem);
+}

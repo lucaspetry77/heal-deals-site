@@ -1,0 +1,39 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/hanken-grotesk';
+import '../styles/global.css';
+import Navbar from '../components/Navbar.astro';
+import WhatsAppFloat from '../components/WhatsAppFloat.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Home usa a navbar própria da hero; páginas internas usam a Navbar clara. */
+  comNavbar?: boolean;
+  comWhatsAppFloat?: boolean;
+}
+
+const {
+  title,
+  description = 'HEAL — Loja de relógios vintage. Curadoria própria de peças de grandes casas: Rolex, Omega, Cartier, Tudor e outras.',
+  comNavbar = true,
+  comWhatsAppFloat = true,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+  </head>
+  <body>
+    {comNavbar && <Navbar />}
+    <slot />
+    {comWhatsAppFloat && <WhatsAppFloat />}
+  </body>
+</html>

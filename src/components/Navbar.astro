@@ -1,0 +1,81 @@
+---
+import { Image } from 'astro:assets';
+import logoPreta from '../assets/logos/logo-heal-preta.png';
+
+// Navbar provisória das páginas internas (fundo claro).
+// Dropdown de Marcas e busca expansível serão portados da navbar da hero em sessão de design.
+---
+
+<header class="site-header">
+  <a class="brand" href="/" aria-label="HEAL — página inicial">
+    <Image src={logoPreta} alt="HEAL" width={110} densities={[1, 2]} />
+  </a>
+  <nav aria-label="Navegação principal">
+    <a class="nav-item" href="/relogios">Relógios</a>
+    <a class="nav-item" href="/sobre-nos">Sobre nós</a>
+    <a class="nav-item" href="/como-funciona">Como funciona</a>
+  </nav>
+</header>
+
+<style>
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 1.4rem clamp(1.5rem, 5vw, 4.5rem);
+    border-bottom: 1px solid var(--line-ink);
+  }
+
+  .brand img {
+    width: clamp(4.6rem, 8vw, 6rem);
+    height: auto;
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 2.4rem;
+  }
+
+  .nav-item {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+    padding: 0.4rem 0;
+    position: relative;
+  }
+
+  .nav-item::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 1px;
+    width: 100%;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .nav-item:hover::after {
+    transform: scaleX(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-item::after {
+      transition-duration: 0.01ms;
+    }
+  }
+
+  @media (max-width: 720px) {
+    nav {
+      gap: 1.3rem;
+    }
+  }
+</style>

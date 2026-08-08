@@ -1,0 +1,52 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PecaCard from '../components/PecaCard.astro';
+
+// A hero carrossel fullscreen (port 1:1 de referencia/heal-hero.html) entra em sessão dedicada.
+// Quando entrar: comNavbar={false} (a hero tem navbar própria) e botão flutuante só após rolar a hero.
+const destaques = await getCollection(
+  'relogios',
+  ({ data }) => data.destaque && data.status === 'disponivel'
+);
+---
+
+<BaseLayout title="HEAL — Loja de Relógios Vintage">
+  <main class="container">
+    <section class="hero-placeholder">
+      <p class="label">[Hero carrossel — port 1:1 da referência entra aqui]</p>
+    </section>
+
+    <section class="destaques">
+      <h2 class="label">Peças em destaque</h2>
+      <div class="grid">
+        {destaques.map((peca) => <PecaCard peca={peca} />)}
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .hero-placeholder {
+    display: grid;
+    place-items: center;
+    min-height: 30vh;
+    margin-top: 2rem;
+    border: 1px dashed var(--line-ink);
+    color: var(--ink-dim);
+  }
+
+  .destaques {
+    margin: 4rem 0 6rem;
+  }
+
+  .destaques > .label {
+    margin-bottom: 2rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 2.5rem 2rem;
+  }
+</style>

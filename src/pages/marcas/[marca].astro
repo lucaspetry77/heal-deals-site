@@ -1,0 +1,52 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PecaCard from '../../components/PecaCard.astro';
+import { slugificar } from '../../lib/slug';
+
+// Rotas geradas a partir das marcas presentes na collection (ver CLAUDE.md).
+export async function getStaticPaths() {
+  const pecas = await getCollection('relogios');
+  const marcas = [...new Set(pecas.map((p) => p.data.marca))];
+  return marcas.map((marca) => ({
+    params: { marca: slugificar(marca) },
+    props: {
+      marca,
+      pecas: pecas.filter((p) => p.data.marca === marca),
+    },
+  }));
+}
+
+const { marca, pecas } = Astro.props;
+const ordenadas = [...pecas].sort(
+  (a, b) => Number(a.data.status === 'vendido') - Number(b.data.status === 'vendido')
+);
+---
+
+<BaseLayout
+  title={`${marca} — HEAL`}
+  description={`Relógios vintage ${marca} na curadoria HEAL.`}
+>
+  <main class="container">
+    <h1 class="label">{marca}</h1>
+    <div class="grid">
+      {ordenadas.map((peca) => <PecaCard peca={peca} />)}
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  main {
+    margin: 3.5rem auto 6rem;
+  }
+
+  h1 {
+    margin-bottom: 2rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 2.5rem 2rem;
+  }
+</style>

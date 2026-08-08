@@ -1,0 +1,39 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PecaCard from '../../components/PecaCard.astro';
+
+// Disponíveis primeiro; vendidos ficam no site como arquivo, claramente marcados.
+const pecas = await getCollection('relogios');
+const ordenadas = [...pecas].sort(
+  (a, b) => Number(a.data.status === 'vendido') - Number(b.data.status === 'vendido')
+);
+---
+
+<BaseLayout
+  title="Relógios — HEAL"
+  description="Todas as peças da curadoria HEAL: relógios vintage de grandes casas, disponíveis e já vendidos."
+>
+  <main class="container">
+    <h1 class="label">Relógios</h1>
+    <div class="grid">
+      {ordenadas.map((peca) => <PecaCard peca={peca} />)}
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  main {
+    margin: 3.5rem auto 6rem;
+  }
+
+  h1 {
+    margin-bottom: 2rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 2.5rem 2rem;
+  }
+</style>

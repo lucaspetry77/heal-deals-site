@@ -1,0 +1,102 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TituloPeca from '../../components/TituloPeca.astro';
+import TabelaSpecs from '../../components/TabelaSpecs.astro';
+import CTAWhatsApp from '../../components/CTAWhatsApp.astro';
+import { formatarPreco } from '../../lib/format';
+
+export async function getStaticPaths() {
+  const pecas = await getCollection('relogios');
+  return pecas.map((peca) => ({ params: { slug: peca.id }, props: { peca } }));
+}
+
+const { peca } = Astro.props;
+const { nome, ano, preco, status, fotos, especificacoes } = peca.data;
+const { Content } = await render(peca);
+const vendido = status === 'vendido';
+---
+
+<BaseLayout title={`${nome} (${ano}) — HEAL`} description={`${nome}, ${ano}. Peça da curadoria HEAL de relógios vintage.`}>
+  <main class="container">
+    <div class="fotos">
+      {
+        fotos.map((foto, i) => (
+          <Image
+            src={foto}
+            alt={`${nome} — ${ano}${i > 0 ? ` (foto ${i + 1})` : ''}`}
+            widths={[640, 1080, 1600]}
+            sizes="(max-width: 900px) 100vw, 60vw"
+            loading={i === 0 ? 'eager' : 'lazy'}
+          />
+        ))
+      }
+    </div>
+
+    <div class="info">
+      {vendido && <span class="badge label">Vendido</span>}
+      <TituloPeca nome={nome} ano={ano} />
+
+      <p class="preco">{preco !== null ? formatarPreco(preco) : '[preço pendente — coletar com o dono]'}</p>
+
+      {!vendido && <CTAWhatsApp nomePeca={nome} texto="Tenho interesse" />}
+
+      <TabelaSpecs especificacoes={especificacoes} />
+
+      <div class="historia">
+        <Content />
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  main {
+    margin: 3.5rem auto 6rem;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .fotos {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .info {
+    display: grid;
+    gap: 1.6rem;
+    justify-items: start;
+  }
+
+  .badge {
+    background: var(--ink);
+    color: var(--white);
+    padding: 0.4rem 0.8rem;
+    font-size: 0.62rem;
+  }
+
+  .preco {
+    font-size: 1.15rem;
+    font-weight: 400;
+  }
+
+  .historia {
+    font-size: 0.98rem;
+    font-weight: 400;
+    line-height: 1.7;
+    color: rgba(16, 16, 16, 0.82);
+  }
+
+  .historia :global(p + p) {
+    margin-top: 1em;
+  }
+
+  @media (max-width: 900px) {
+    main {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
