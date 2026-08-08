@@ -2,11 +2,17 @@
 import { linkWhatsApp } from '../lib/whatsapp';
 
 // Botão flutuante presente em todas as páginas.
-// Na home, a regra "aparece só depois de rolar a hero" será tratada na sessão da hero.
+// Com `apareceAposHero`, começa oculto e só aparece quando a hero (#hero) sai da viewport.
+interface Props {
+  apareceAposHero?: boolean;
+}
+
+const { apareceAposHero = false } = Astro.props;
 ---
 
 <a
   class="whatsapp-float"
+  class:list={{ 'apos-hero': apareceAposHero }}
   href={linkWhatsApp()}
   target="_blank"
   rel="noopener"
@@ -48,9 +54,45 @@ import { linkWhatsApp } from '../lib/whatsapp';
     height: 1.5rem;
   }
 
+  .whatsapp-float.apos-hero {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition:
+      opacity 0.4s ease,
+      transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.3s;
+  }
+
+  .whatsapp-float.apos-hero.visivel {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .whatsapp-float.apos-hero.visivel:hover {
+    transform: translateY(-3px);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .whatsapp-float {
       transition: none;
     }
   }
 </style>
+
+<script>
+  const btn = document.querySelector('.whatsapp-float.apos-hero');
+  if (btn) {
+    const hero = document.getElementById('hero');
+    if (hero) {
+      // threshold 0: o botão só aparece quando a hero sai completamente da viewport.
+      // Também evita falso positivo se o observer registrar antes do CSS dar altura à hero.
+      new IntersectionObserver(([entry]) =>
+        btn.classList.toggle('visivel', !entry.isIntersecting)
+      ).observe(hero);
+    } else {
+      btn.classList.add('visivel');
+    }
+  }
+</script>

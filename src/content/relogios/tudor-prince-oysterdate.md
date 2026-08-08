@@ -5,6 +5,7 @@ ano: "Anos 1970"
 preco: null
 status: disponivel
 destaque: true
+ordemDestaque: 3
 fotos:
   - ../../assets/relogios/tudor-prince-oysterdate/01.jpg
 especificacoes: {}

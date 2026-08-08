@@ -13,6 +13,8 @@ const relogios = defineCollection({
       preco: z.number().positive().nullable(),
       status: z.enum(['disponivel', 'vendido']),
       destaque: z.boolean().default(false),
+      // posição no carrossel da home (menor = primeiro); sem valor, entra no fim
+      ordemDestaque: z.number().optional(),
       fotos: z.array(image()).min(1),
       especificacoes: z.record(z.string()).default({}),
     }),

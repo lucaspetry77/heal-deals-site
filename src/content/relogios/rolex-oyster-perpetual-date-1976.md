@@ -5,6 +5,7 @@ ano: "1976"
 preco: null
 status: disponivel
 destaque: true
+ordemDestaque: 1
 fotos:
   - ../../assets/relogios/rolex-oyster-perpetual-date-1976/01.jpg
 especificacoes: {}
