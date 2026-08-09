@@ -5,16 +5,31 @@
   --white-dim: rgba(250, 250, 248, 0.72);
   --ink: #101010;
   --ink-dim: rgba(16, 16, 16, 0.6);
+  --ink-soft: rgba(16, 16, 16, 0.42);
   --line: rgba(250, 250, 248, 0.28);
   --line-ink: rgba(16, 16, 16, 0.14);
+  --line-ink-soft: rgba(16, 16, 16, 0.08);
+  /* fundo de seção destacada sobre o branco (relatório de condição, molduras de foto) */
+  --wash: #f1f0ec;
   --sans: 'Hanken Grotesk Variable', sans-serif;
   --display: 'Archivo Variable', sans-serif;
+
+  /* Grade da página — fonte única de alinhamento. O header é a régua: a logo marca
+     a borda esquerda e a lupa da busca a direita. Tudo que for conteúdo de página
+     (`.container`, footer, barra fixa) usa estes mesmos dois valores, então nada
+     "encolhe" pra dentro em relação ao header. */
+  --page-max: 100rem;
+  --page-gutter: clamp(1.25rem, 6vw, 5.5rem);
 }
 
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -59,8 +74,47 @@ img {
   text-transform: uppercase;
 }
 
+/* `--page-max` é a largura do CONTEÚDO, não da caixa: por isso o max-width soma as
+   duas margens laterais. Assim o conteúdo cai exatamente onde o header o coloca —
+   que aplica a margem por fora e o teto por dentro. */
 .container {
-  max-width: 78rem;
-  margin: 0 auto;
-  padding-inline: clamp(1.5rem, 5vw, 4.5rem);
+  width: 100%;
+  max-width: calc(var(--page-max) + 2 * var(--page-gutter));
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+/* Entrada suave de blocos ao entrar na viewport. O observer vive no BaseLayout,
+   então qualquer página pode usar `.reveal`. */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.8s ease,
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* sem JS o conteúdo não pode ficar invisível */
+@media (scripting: none) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

@@ -1,0 +1,155 @@
+---
+import { Image } from 'astro:assets';
+import logoBranca from '../assets/logos/logo-heal-branca.png';
+import CTAWhatsApp from './CTAWhatsApp.astro';
+
+// Footer padrão de todas as páginas: bloco escuro fechando as páginas claras.
+// Logo grande e limpa à esquerda com o CTA de WhatsApp embaixo; navegação bem
+// à direita, com bastante respiro entre as duas.
+const links = [
+  { texto: 'Todas as peças', href: '/relogios/' },
+  { texto: 'Marcas', href: '/marcas/' },
+  { texto: 'Sobre nós', href: '/sobre-nos/' },
+  { texto: 'Visão da HEAL', href: '/visao-da-heal/' },
+  { texto: 'Como funciona a HEAL', href: '/como-funciona/' },
+  { texto: 'Como selecionamos os relógios', href: '/como-selecionamos-relogios/' },
+  { texto: 'Principais dúvidas', href: '/principais-duvidas/' },
+];
+---
+
+<footer class="site-footer">
+  <div class="footer-in">
+    <div class="inner">
+      <div class="marca">
+        <a href="/" aria-label="HEAL — página inicial">
+          <Image class="logo" src={logoBranca} alt="HEAL" width={440} densities={[1, 2]} />
+        </a>
+        <CTAWhatsApp texto="Fale com a gente" sobreEscuro />
+      </div>
+
+      <nav class="links" aria-label="Navegação do rodapé">
+        {links.map(({ texto, href }) => <a href={href}>{texto}</a>)}
+      </nav>
+    </div>
+
+    <p class="assinatura">© {new Date().getFullYear()} HEAL — Loja de relógios vintage</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--ink);
+    color: var(--white);
+    padding: clamp(3.5rem, 8vw, 6.5rem) var(--page-gutter) clamp(2rem, 4vw, 3rem);
+  }
+
+  /* mesma grade do header e do `.container` */
+  .footer-in {
+    max-width: var(--page-max);
+    margin-inline: auto;
+  }
+
+  .inner {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: clamp(4rem, 18vw, 16rem);
+  }
+
+  /* esquerda: só a logo, grande, e o CTA embaixo */
+  .marca {
+    --logo-w: clamp(9.5rem, 19vw, 14.5rem);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(2rem, 4vw, 3rem);
+  }
+
+  /* A logo branca é cropada (sem a margem transparente que o arquivo preto tem),
+     então --logo-w já é a largura do desenho. O nudge de 1.6% deixa o "H" um fio
+     à direita da borda do botão — a haste cheia pesa mais que o filete da borda. */
+  .logo {
+    display: block;
+    width: var(--logo-w);
+    height: auto;
+    margin-left: calc(var(--logo-w) * 0.016);
+  }
+
+  /* direita: navegação alinhada à borda */
+  .links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1.1rem;
+    text-align: right;
+  }
+
+  .links a {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--white-dim);
+    text-decoration: none;
+    position: relative;
+    padding-bottom: 0.25rem;
+    transition: color 0.3s;
+  }
+
+  .links a::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    width: 100%;
+    background: var(--white);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .links a:hover {
+    color: var(--white);
+  }
+
+  .links a:hover::after {
+    transform: scaleX(1);
+  }
+
+  .assinatura {
+    margin-top: clamp(3rem, 6vw, 5rem);
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 0.62rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--white-dim);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .links a,
+    .links a::after {
+      transition-duration: 0.01ms;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .inner {
+      flex-direction: column;
+      gap: clamp(3rem, 10vw, 4rem);
+    }
+    .links {
+      align-items: flex-start;
+      text-align: left;
+    }
+    .links a::after {
+      right: auto;
+      left: 0;
+      transform-origin: left;
+    }
+  }
+</style>

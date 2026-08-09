@@ -1,0 +1,31 @@
+---
+import { getCollection } from 'astro:content';
+import QuemSomos from './QuemSomos.astro';
+import GridMarcas from './GridMarcas.astro';
+import { listarMarcas } from '../lib/marcas';
+
+// Seção 2 da home: o bloco de identidade da loja (quem é a HEAL + com quais marcas
+// ela escolheu trabalhar). Fundo em --wash pra separar da hero e da seção seguinte.
+//
+// A lista de marcas sai da collection `relogios` — cadastrar uma peça de marca nova
+// já a coloca aqui, sem tocar em código. Para uma lista curada à mão, passe `marcas`.
+interface Props {
+  marcas?: { nome: string; slug: string }[];
+}
+
+const { marcas = listarMarcas(await getCollection('relogios')) } = Astro.props;
+---
+
+<section class="identidade">
+  <div class="container">
+    <QuemSomos />
+    <GridMarcas marcas={marcas} />
+  </div>
+</section>
+
+<style>
+  .identidade {
+    background: var(--wash);
+    padding-block: clamp(4rem, 12vh, 8rem);
+  }
+</style>

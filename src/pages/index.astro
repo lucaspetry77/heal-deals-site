@@ -3,20 +3,19 @@ import { getCollection } from 'astro:content';
 import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
+import SecaoIdentidade from '../components/SecaoIdentidade.astro';
 
 // Home = hero carrossel (port 1:1 da referência). Demais seções: a definir em sessão de trabalho.
 const destaques = (
   await getCollection('relogios', ({ data }) => data.destaque && data.status === 'disponivel')
 ).sort((a, b) => (a.data.ordemDestaque ?? 999) - (b.data.ordemDestaque ?? 999));
 
-const todas = await getCollection('relogios');
-const marcas = [...new Set(todas.map((p) => p.data.marca))].sort();
-
 // LCP da home é a primeira foto do carrossel — preload (mesmos parâmetros usados no Hero)
 const capa = await getImage({ src: destaques[0].data.fotos[0], width: 1600, format: 'webp' });
 ---
 
-<BaseLayout title="HEAL — Loja de Relógios Vintage" comNavbar={false} apareceAposHero>
+<BaseLayout title="HEAL — Loja de Relógios Vintage" headerSobreHero apareceAposHero>
   <link slot="head" rel="preload" as="image" href={capa.src} />
-  <Hero pecas={destaques} marcas={marcas} />
+  <Hero pecas={destaques} />
+  <SecaoIdentidade />
 </BaseLayout>

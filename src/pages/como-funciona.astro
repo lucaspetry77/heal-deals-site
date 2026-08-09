@@ -30,9 +30,9 @@ const etapas = [
 </BaseLayout>
 
 <style>
+  /* coluna de texto estreita por leitura, alinhada à esquerda da grade da página */
   main {
-    margin: 3.5rem auto 6rem;
-    max-width: 46rem;
+    margin-block: 3.5rem 6rem;
   }
 
   h1 {
@@ -43,6 +43,7 @@ const etapas = [
     list-style: none;
     display: grid;
     gap: 2.2rem;
+    max-width: 46rem;
     margin-bottom: 3rem;
     counter-reset: etapa;
   }

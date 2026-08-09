@@ -17,6 +17,13 @@ const relogios = defineCollection({
       ordemDestaque: z.number().optional(),
       fotos: z.array(image()).min(1),
       especificacoes: z.record(z.string()).default({}),
+      // Relatório de condição: parte do relógio -> avaliação honesta.
+      // Chaves típicas: caixa, mostrador, movimento, pulseira. Vazio = ainda não coletado.
+      condicao: z.record(z.string()).default({}),
+      // Itens que acompanham a peça (caixa original, manual, nota da revisão...).
+      acompanha: z.array(z.string()).default([]),
+      // Frase de destaque da história, exibida como pull quote. Opcional.
+      citacao: z.string().optional(),
     }),
 });
 

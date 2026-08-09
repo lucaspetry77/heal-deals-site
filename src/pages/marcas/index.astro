@@ -1,0 +1,201 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import LogoMarca from '../../components/LogoMarca.astro';
+import { contagemPecas, listarMarcas } from '../../lib/marcas';
+
+// Índice de marcas — destino do "Ver todas as marcas" do dropdown da navbar.
+// A lista sai da collection: marca nova numa peça aparece aqui sozinha.
+const marcas = listarMarcas(await getCollection('relogios'));
+---
+
+<BaseLayout
+  title="Marcas — HEAL"
+  description="As casas presentes na curadoria HEAL: Rolex, Omega, Cartier, Tudor, Patek Philippe, Audemars Piguet, Breitling e Baume & Mercier."
+>
+  <Breadcrumb itens={[{ texto: 'Início', href: '/' }, { texto: 'Marcas' }]} />
+
+  <main class="container">
+    <header class="topo">
+      <h1 class="label">Marcas</h1>
+      <p class="intro">
+        As casas presentes na curadoria. Escolha uma marca para ver as peças disponíveis e as
+        que já saíram.
+      </p>
+    </header>
+
+    <div class="lattice reveal">
+      {
+        marcas.map((marca) => (
+          <a class="celula" href={`/marcas/${marca.slug}/`}>
+            <span class="palco">
+              <LogoMarca marca={marca.slug} nome={marca.nome} altura="2.9rem" />
+            </span>
+            <span class="meta">
+              <span class="nome">{marca.nome}</span>
+              <span class="conta">
+                {contagemPecas(marca.total)}
+                {marca.disponiveis === 0 && <i> · arquivo</i>}
+              </span>
+            </span>
+          </a>
+        ))
+      }
+    </div>
+
+    <a class="ver-tudo" href="/relogios/">
+      <span>Ver todas as peças</span>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+        ><path d="M2 8h11M9 4l4 4-4 4"></path></svg
+      >
+    </a>
+  </main>
+</BaseLayout>
+
+<style>
+  main {
+    margin: 2.6rem auto 6rem;
+  }
+
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem 3rem;
+    margin-bottom: clamp(2rem, 5vw, 3rem);
+  }
+
+  .intro {
+    max-width: 34ch;
+    font-size: 0.94rem;
+    line-height: 1.6;
+    color: var(--ink-dim);
+  }
+
+  /* Grade em treliça. As linhas são bordas das células (e não um fundo atrás de um gap):
+     assim, quando o número de marcas não fecha a última linha, sobra vazio de verdade —
+     e não um retângulo cinza. O número de colunas é fixo por breakpoint pra manter
+     as células no mesmo tamanho. */
+  .lattice {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--line-ink);
+    border-left: 1px solid var(--line-ink);
+  }
+
+  .celula {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.6rem;
+    min-height: 13.5rem;
+    padding: 1.6rem;
+    border-right: 1px solid var(--line-ink);
+    border-bottom: 1px solid var(--line-ink);
+    color: var(--ink);
+    text-decoration: none;
+    transition: background 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .celula:hover {
+    background: var(--wash);
+  }
+
+  .palco {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .celula:hover .palco {
+    transform: scale(1.04);
+  }
+
+  .meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .nome {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .conta {
+    font-size: 0.74rem;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .conta i {
+    font-style: normal;
+  }
+
+  .ver-tudo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-top: 2.6rem;
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .ver-tudo svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .ver-tudo:hover svg {
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 1100px) {
+    .lattice {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (max-width: 800px) {
+    .lattice {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .celula {
+      min-height: 11rem;
+      padding: 1.2rem;
+    }
+  }
+
+  @media (max-width: 460px) {
+    .lattice {
+      grid-template-columns: 1fr;
+    }
+    .meta {
+      flex-wrap: wrap;
+      gap: 0.2rem 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .celula,
+    .palco,
+    .ver-tudo svg {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,183 @@
+---
+// Botão/link padrão do site (fundo claro): mesmo desenho do botão da hero —
+// fill hover que entra pela esquerda, uppercase com letterspacing largo.
+// `contorno` é o padrão; `solida` é a hierarquia primária (usada no CTA da peça).
+interface Props {
+  href: string;
+  variante?: 'contorno' | 'solida';
+  tamanho?: 'md' | 'sm';
+  icone?: 'seta' | 'whatsapp' | 'nenhum';
+  externo?: boolean;
+  /** Ocupa a largura do container (coluna de ações da peça, barra fixa em mobile). */
+  bloco?: boolean;
+  /** Sobre fundo escuro (footer): paleta invertida, como o botão da hero. */
+  sobreEscuro?: boolean;
+  class?: string;
+}
+
+const {
+  href,
+  variante = 'contorno',
+  tamanho = 'md',
+  icone = 'seta',
+  externo = false,
+  bloco = false,
+  sobreEscuro = false,
+  class: classe,
+} = Astro.props;
+---
+
+<a
+  class:list={['botao', `v-${variante}`, `t-${tamanho}`, { bloco, escuro: sobreEscuro }, classe]}
+  href={href}
+  target={externo ? '_blank' : undefined}
+  rel={externo ? 'noopener' : undefined}
+>
+  {
+    icone === 'whatsapp' && (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.297-.497.1-.198.05-.371-.025-.52-.074-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.511-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z" />
+      </svg>
+    )
+  }
+  <span><slot /></span>
+  {
+    icone === 'seta' && (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M2 8h11M9 4l4 4-4 4" />
+      </svg>
+    )
+  }
+</a>
+
+<style>
+  .botao {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: 1px solid var(--line-ink);
+    padding: 0.85rem 1.6rem;
+    transition:
+      border-color 0.45s,
+      color 0.45s;
+  }
+
+  .botao::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+    z-index: 0;
+  }
+
+  .botao:hover::before {
+    transform: scaleX(1);
+  }
+
+  .botao span,
+  .botao svg {
+    position: relative;
+    z-index: 1;
+  }
+
+  .botao:active {
+    transform: translateY(1px);
+  }
+
+  .botao svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    flex: none;
+    transition: transform 0.35s;
+  }
+
+  .botao:hover svg {
+    transform: translateX(3px);
+  }
+
+  /* contorno: linha fina no branco, preenche de tinta no hover */
+  .v-contorno {
+    color: var(--ink);
+  }
+  .v-contorno::before {
+    background: var(--ink);
+  }
+  .v-contorno:hover {
+    border-color: var(--ink);
+    color: var(--white);
+  }
+
+  /* sólida: bloco de tinta que se esvazia pro branco no hover */
+  .v-solida {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--white);
+  }
+  .v-solida::before {
+    background: var(--white);
+  }
+  .v-solida:hover {
+    color: var(--ink);
+  }
+  /* sobre fundo escuro: mesmos valores do botão da hero, paleta invertida */
+  .escuro.v-contorno {
+    color: var(--white);
+    border-color: var(--line);
+    background: rgba(250, 250, 248, 0.06);
+  }
+  .escuro.v-contorno::before {
+    background: var(--white);
+  }
+  .escuro.v-contorno:hover {
+    border-color: var(--white);
+    color: var(--ink);
+  }
+
+  .escuro.v-solida {
+    background: var(--white);
+    border-color: var(--white);
+    color: var(--ink);
+  }
+  .escuro.v-solida::before {
+    background: var(--ink);
+  }
+  .escuro.v-solida:hover {
+    color: var(--white);
+  }
+
+  /* o ícone de WhatsApp vem antes do texto e não é direcional — não desliza */
+  .botao:hover svg:first-child {
+    transform: none;
+  }
+
+  .t-sm {
+    padding: 0.62rem 1.1rem;
+    font-size: 0.66rem;
+    letter-spacing: 0.18em;
+    gap: 0.55rem;
+  }
+
+  .bloco {
+    display: flex;
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .botao,
+    .botao::before,
+    .botao svg {
+      transition-duration: 0.01ms;
+    }
+  }
+</style>

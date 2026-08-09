@@ -38,14 +38,22 @@ slug            string (kebab-case, ex: rolex-oyster-perpetual-date-1976)
 nome            string (ex: "Rolex Oyster Perpetual Date")
 marca           string (ex: "Rolex") — usada pra gerar /marcas/[marca]
 ano             string (ex: "1976" ou "Anos 1970") — sempre exibido no formato padronizado
-preco           number (BRL) — PREÇO É VISÍVEL no site (formatar R$ 00.000)
+preco           number | null (BRL) — PREÇO É VISÍVEL no site (formatar R$ 00.000)
 status          "disponivel" | "vendido"
 destaque        boolean — entra no carrossel da home
-fotos           array de imagens (primeira = capa)
-especificacoes  objeto chave-valor exibido como tabela. Chaves típicas:
-                referencia, calibre, caixa, diametro, pulseira, condicao, procedencia, acompanha
-corpo (md)      "história do relógio" — texto editorial da peça
+ordemDestaque   number (opcional) — posição no carrossel da home (menor = primeiro)
+fotos           array de imagens (primeira = capa; a ordem define o uso na página da peça)
+especificacoes  objeto chave-valor = ficha técnica. Chaves típicas: referencia, calibre,
+                caixa, diametro, luneta, mostrador, cristal, pulseira, reservaDeMarcha, procedencia
+condicao        objeto chave-valor = relatório de condição parte a parte
+                (caixa, mostrador, movimento, pulseira)
+acompanha       array de strings — o que vai junto com a peça
+citacao         string (opcional) — pull quote dentro da história
+corpo (md)      "história do relógio". Um `---` no meio parte a história em dois blocos,
+                o que monta o zigue-zague texto → foto → foto → texto
 ```
+
+**`referencia/modelo-peca.md` é a fonte canônica**: bloco pronto pra copiar, o que cada campo alimenta na página e como as fotos são distribuídas pelas seções. Atualizar junto sempre que o schema mudar.
 
 Título padronizado em todo o site: **Nome** grande + **ano** menor em linha própria (uppercase, letterspaced) — como na hero de referência.
 
@@ -56,13 +64,14 @@ Título padronizado em todo o site: **Nome** grande + **ano** menor em linha pr�
 - Mensagem pré-preenchida na página da peça: `Olá! Tenho interesse no [nome da peça]. Pode me ajudar?`
 - Mensagem genérica (botão flutuante fora de peça): `Olá! Vim pelo site da HEAL. Pode me ajudar?`
 - Mensagem do botão flutuante em página de peça (modular por modelo): `Olá! Vim pelo site da HEAL e estou interessado no modelo [nome da peça]. Pode me ajudar?`
-- **Botão flutuante em todas as páginas, EXCETO sobre a hero da home** (aparece após rolar a hero; nas demais páginas, sempre visível).
+- **Botão flutuante em todas as páginas, EXCETO sobre a hero da home** (aparece após rolar a hero; nas demais páginas, sempre visível). **Podem existir exceções**: onde a página já tiver um CTA de WhatsApp fixo na viewport, o flutuante sai, pra não empilhar dois. É o caso da página de peça, que usa a barra fixa de conversão (`BarraPeca`) e passa `comWhatsAppFloat={false}`. Ao criar uma exceção nova, o critério é esse — nunca deixar a página sem nenhum CTA fixo.
 - CTA "Saber mais" da home leva à página da peça; na página da peça o CTA primário é o WhatsApp.
 - Tracking de cliques do botão: **pendente proposital** (ver Pendências).
 
 ## Design
 
-- **Hero da home: implementar 1:1 a partir de `referencia/heal-hero.html`** — carrossel fullscreen, lockup logo + subtítulo 3 linhas, navbar (Marcas dropdown / Sobre nós / lupa com busca expansível), captions com título + ano + botão com fill hover da direita pra esquerda, Ken Burns sutil, barras de progresso. Portar o comportamento e os valores reais (easings, durações, opacidades do scrim), não uma imitação aproximada.
+- **Header único em todo o site (`Header.astro`)** — linha única: lockup (logo + subtítulo 2 linhas) à esquerda, navegação à direita (Marcas dropdown / Sobre nós / Como funciona / lupa com busca expansível). Mesmo desenho em todas as páginas; só o tema muda: `solido` nas páginas claras (com linha de baixo) e `sobreposto` na home, flutuando sobre a hero em cores invertidas. Substitui o masthead centralizado que a hero de referência tinha.
+- **Hero da home: implementar 1:1 a partir de `referencia/heal-hero.html`** — carrossel fullscreen, captions com título + ano + botão com fill hover da direita pra esquerda, Ken Burns sutil, barras de progresso. Portar o comportamento e os valores reais (easings, durações, opacidades do scrim), não uma imitação aproximada. Exceção proposital: o masthead da referência foi trocado pelo header padrão acima.
 - **Páginas internas: fundo claro, estilo Analog:Shift** — limpo, respiro, fotografia dominando, tipografia disciplinada.
 - Tokens de partida (evoluir para um design system próprio em sessão dedicada):
   - `--white: #FAFAF8` · `--ink: #101010` · linhas em rgba com baixa opacidade
@@ -70,6 +79,7 @@ Título padronizado em todo o site: **Nome** grande + **ano** menor em linha pr�
   - Corpo: **Hanken Grotesk** (300/400/500)
   - Botões/labels: uppercase, letterspacing largo (.2em+), font-size pequeno (~.72rem)
 - Assets em `referencia/assets/`: fotos das 3 peças atuais + logo branca (gerada com transparência). A logo oficial preta (fundo claro) também está lá — pedir ao dono a versão branca oficial.
+- **Logos das marcas (`src/assets/marcas/*.svg`): sempre nas cores originais, fiéis elemento a elemento.** Coroa dourada + wordmark escuro na Rolex, escudo vermelho + wordmark preto na Tudor, cruz calatrava dourada na Patek, Omega inteira em vermelho. Nunca achatar em uma cor só (nada de `fill: currentColor` no CSS, que vence o atributo do arquivo), nunca recolorir por marca via token, nunca deixar herdar a cor do texto ao redor. Normalizar arquivo novo é só: remover retângulo de fundo branco e recortar o `viewBox` no desenho — os `fill` ficam como vieram. Ajuste de tamanho é óptico, pelo mapa `escala` do `LogoMarca`, nunca por corte de cor.
 - Acessibilidade e qualidade: `prefers-reduced-motion` respeitado em todo motion, foco visível, navegação por teclado no carrossel e dropdown, `min-h-[100dvh]`/`100dvh` pra hero (nunca `100vh` puro), alt text real nas fotos das peças.
 
 ## Peças atuais (dados reais parciais)
@@ -91,7 +101,7 @@ Deixadas de fora de propósito nesta fase. Não implementar por conta própria:
 ## Convenções
 
 - Idioma do site e do conteúdo: **PT-BR**. Código e nomes de arquivos em inglês são ok; rotas em português conforme o mapa acima.
-- Commits pequenos e descritivos. Componentes Astro pequenos e compostos (`Navbar`, `WhatsAppFloat`, `PecaCard`, `TituloPeca`, `TabelaSpecs`, `CTAWhatsApp`...).
+- Commits pequenos e descritivos. Componentes Astro pequenos e compostos (`Header`, `WhatsAppFloat`, `PecaCard`, `TituloPeca`, `TabelaSpecs`, `CTAWhatsApp`...).
 - Nunca inventar dados de peças (preço, condição, procedência) — usar placeholder claramente marcado quando faltar informação.
 - Performance importa: site de fotografia. LCP da home é a primeira foto do carrossel — preload dela; lazy no resto.
 
