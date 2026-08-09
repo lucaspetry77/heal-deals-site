@@ -1,0 +1,69 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import SecaoTitulo from './SecaoTitulo.astro';
+import PecaCard from './PecaCard.astro';
+
+// Outras peças da curadoria. Prioriza a mesma marca, depois o restante;
+// disponíveis primeiro (vendidos seguem no site como arquivo).
+interface Props {
+  atual: CollectionEntry<'relogios'>;
+  quantidade?: number;
+}
+
+const { atual, quantidade = 5 } = Astro.props;
+
+const outras = (await getCollection('relogios')).filter((p) => p.id !== atual.id);
+const peso = (p: CollectionEntry<'relogios'>) =>
+  (p.data.status === 'vendido' ? 2 : 0) + (p.data.marca === atual.data.marca ? 0 : 1);
+const recomendadas = outras.sort((a, b) => peso(a) - peso(b)).slice(0, quantidade);
+---
+
+{
+  recomendadas.length > 0 && (
+    <section class="recomendados">
+      <div class="container">
+        <SecaoTitulo centro>Outros relógios recomendados</SecaoTitulo>
+        <div class="grade">
+          {recomendadas.map((peca) => (
+            <div class="reveal">
+              <PecaCard peca={peca} trocaNoHover />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .recomendados {
+    padding-bottom: clamp(4rem, 10vh, 7rem);
+  }
+
+  /* sempre em uma única linha */
+  .grade {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(0.7rem, 1.6vw, 1.6rem);
+  }
+
+  /* onde 5 colunas ficariam pequenas demais, a linha vira uma régua deslizante */
+  @media (max-width: 900px) {
+    .grade {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(13rem, 42vw);
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-padding-left: var(--page-gutter);
+      /* sangra até a borda da tela pra sugerir que continua */
+      margin-inline: calc(-1 * var(--page-gutter));
+      padding-inline: var(--page-gutter);
+      padding-bottom: 0.5rem;
+    }
+
+    .grade > * {
+      scroll-snap-align: start;
+    }
+  }
+</style>

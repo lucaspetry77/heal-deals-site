@@ -1,0 +1,134 @@
+---
+import { Image } from 'astro:assets';
+import SecaoTitulo from './SecaoTitulo.astro';
+import { rotularSpec, PARTES_CONDICAO } from '../lib/specs';
+
+// Relatório de condição — parte a parte, sem maquiar desgaste.
+// Sem dados na entry, mostra o esqueleto com placeholder explícito (nunca inventar condição).
+interface Props {
+  condicao: Record<string, string>;
+  foto?: ImageMetadata | null;
+  altFoto?: string;
+  indiceFoto?: number | null;
+}
+
+const { condicao, foto = null, altFoto = '', indiceFoto = null } = Astro.props;
+
+const itens: [string, string][] =
+  Object.keys(condicao).length > 0
+    ? Object.entries(condicao)
+    : PARTES_CONDICAO.map((parte) => [parte, '[PENDENTE — avaliar esta parte com o dono.]']);
+---
+
+<section class="condicao">
+  <div class="container">
+    <SecaoTitulo centro>Relatório de condição</SecaoTitulo>
+
+    <div class:list={['grade', { 'sem-foto': !foto }]}>
+      <ul class="lista">
+        {
+          itens.map(([parte, texto]) => (
+            <li class="item reveal">
+              <b>{rotularSpec(parte)}</b>
+              <span>{texto}</span>
+            </li>
+          ))
+        }
+      </ul>
+
+      {
+        foto && (
+          <figure class="foto reveal">
+            <button
+              type="button"
+              data-lightbox={indiceFoto ?? 0}
+              aria-label="Ampliar foto de detalhe da condição"
+            >
+              <Image src={foto} alt={altFoto} widths={[600, 900, 1200]} sizes="(max-width: 900px) 100vw, 45vw" loading="lazy" />
+            </button>
+          </figure>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .condicao {
+    background: var(--wash);
+    padding-block: clamp(4rem, 10vh, 7rem);
+  }
+
+  .grade {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: center;
+  }
+
+  .grade.sem-foto {
+    grid-template-columns: minmax(0, 46rem);
+    justify-content: center;
+  }
+
+  .lista {
+    list-style: none;
+  }
+
+  .item {
+    padding: 1.3rem 0;
+    border-bottom: 1px solid var(--line-ink-soft);
+  }
+
+  .item:first-child {
+    border-top: 1px solid var(--line-ink-soft);
+  }
+
+  .item b {
+    display: block;
+    margin-bottom: 0.45rem;
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 0.64rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .item span {
+    font-size: 0.98rem;
+    line-height: 1.55;
+    color: rgba(16, 16, 16, 0.82);
+  }
+
+  .foto button {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    background: rgba(16, 16, 16, 0.05);
+    cursor: zoom-in;
+  }
+
+  .foto :global(img) {
+    width: 100%;
+    height: auto;
+    transition: transform 1s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .foto button:hover :global(img) {
+    transform: scale(1.04);
+  }
+
+  @media (max-width: 900px) {
+    .grade,
+    .grade.sem-foto {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .foto :global(img) {
+      transition: none;
+    }
+  }
+</style>

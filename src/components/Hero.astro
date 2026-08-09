@@ -1,19 +1,17 @@
 ---
-import { getImage, Image } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
-import logoBranca from '../assets/logos/logo-heal-branca.png';
-import { slugificar } from '../lib/slug';
 
 // Port 1:1 de referencia/heal-hero.html — mesmos valores de easing, duração,
-// opacidades do scrim e comportamento (Ken Burns, barras de progresso, dropdown, busca).
-// Diferenças propositais: slides/captions vêm da collection, dropdown de Marcas vem
-// das marcas reais, CTAs apontam pra página da peça e imagens são otimizadas (sem base64).
+// opacidades do scrim e comportamento (Ken Burns, barras de progresso).
+// Diferenças propositais: slides/captions vêm da collection, CTAs apontam pra página
+// da peça e imagens são otimizadas (sem base64). O masthead saiu daqui: o header é
+// o mesmo do site inteiro (`Header.astro`), renderizado pelo BaseLayout sobre a hero.
 interface Props {
   pecas: CollectionEntry<'relogios'>[];
-  marcas: string[];
 }
 
-const { pecas, marcas } = Astro.props;
+const { pecas } = Astro.props;
 
 const slides = await Promise.all(
   pecas.map(async (peca) => ({
@@ -33,42 +31,6 @@ const slides = await Promise.all(
       </div>
     ))
   }
-
-  <div class="masthead">
-    <div class="logo-lockup">
-      <Image class="logo" src={logoBranca} alt="HEAL" width={112} densities={[1, 2, 3]} />
-      <div class="lockup-divider"></div>
-      <div class="tagline"><span>Loja de</span><span>Relógios</span><span>Vintage</span></div>
-    </div>
-    <nav class="navbar">
-      <div class="menu-marcas" id="menuMarcas">
-        <button class="nav-item" id="marcasBtn" aria-haspopup="true" aria-expanded="false">
-          Marcas
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6l5 5 5-5"></path></svg>
-        </button>
-        <div class="dropdown" role="menu">
-          <a class="all" href="/relogios/" role="menuitem">Ver todas</a>
-          {
-            marcas.map((marca) => (
-              <a href={`/marcas/${slugificar(marca)}/`} role="menuitem">
-                {marca}
-              </a>
-            ))
-          }
-        </div>
-      </div>
-      <a class="nav-item" href="/sobre-nos/">Sobre nós</a>
-      <a class="nav-item" href="/como-funciona/">Como funciona</a>
-      <div class="search" id="search">
-        <div class="search-box">
-          <input type="text" id="searchInput" placeholder="Buscar peça, marca, referência..." />
-        </div>
-        <button class="search-btn" id="searchBtn" aria-label="Pesquisar">
-          <svg viewBox="0 0 16 16" fill="none" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg>
-        </button>
-      </div>
-    </nav>
-  </div>
 
   <div class="captions">
     <div class="caption-stack">
@@ -163,212 +125,19 @@ const slides = await Promise.all(
     );
   }
 
-  /* masthead */
-  .masthead {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-top: clamp(1rem, 2.6vh, 1.8rem);
-    text-align: center;
-  }
-  .logo-lockup {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-  .logo {
-    display: block;
-    width: clamp(5.2rem, 9vw, 7rem);
-    height: auto;
-    filter: drop-shadow(0 2px 10px rgba(10, 10, 10, 0.4));
-  }
-  .lockup-divider {
-    width: 1px;
-    align-self: stretch;
-    background: var(--line);
-  }
-  .tagline {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.32em;
-    text-align: left;
-    font-family: var(--display);
-    font-weight: 400;
-    font-stretch: 105%;
-    font-size: clamp(0.54rem, 1vw, 0.64rem);
-    letter-spacing: 0.34em;
-    text-transform: uppercase;
-    color: var(--white-dim);
-    line-height: 1;
-  }
-
-  /* navbar */
-  .navbar {
-    margin-top: 1.15rem;
-    display: flex;
-    align-items: center;
-    gap: 2.4rem;
-    position: relative;
-  }
-  .nav-item {
-    font-family: var(--display);
-    font-weight: 500;
-    font-size: 0.72rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--white);
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.4rem 0;
-    position: relative;
-    transition: color 0.3s;
-  }
-  .nav-item::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 1px;
-    width: 100%;
-    background: var(--white);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-  .nav-item:hover::after {
-    transform: scaleX(1);
-  }
-  .nav-item svg {
-    width: 0.7rem;
-    height: 0.7rem;
-    transition: transform 0.3s;
-  }
-  .menu-marcas.open .nav-item svg {
-    transform: rotate(180deg);
-  }
-
-  /* dropdown */
-  .menu-marcas {
-    position: relative;
-  }
-  .dropdown {
-    position: absolute;
-    top: calc(100% + 0.8rem);
-    left: 50%;
-    transform: translate(-50%, -6px);
-    min-width: 13rem;
-    background: rgba(14, 14, 14, 0.72);
-    backdrop-filter: blur(14px);
-    border: 1px solid var(--line);
-    padding: 0.5rem 0;
-    opacity: 0;
-    visibility: hidden;
-    transition:
-      opacity 0.3s,
-      transform 0.3s,
-      visibility 0.3s;
-  }
-  .menu-marcas.open .dropdown {
-    opacity: 1;
-    visibility: visible;
-    transform: translate(-50%, 0);
-  }
-  .dropdown a {
-    display: block;
-    padding: 0.7rem 1.3rem;
-    font-family: var(--display);
-    font-weight: 400;
-    font-size: 0.7rem;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--white-dim);
-    text-decoration: none;
-    text-align: left;
-    transition:
-      color 0.25s,
-      background 0.25s,
-      padding-left 0.25s;
-  }
-  .dropdown a:hover {
-    color: var(--white);
-    background: rgba(250, 250, 248, 0.07);
-    padding-left: 1.6rem;
-  }
-  .dropdown a.all {
-    border-bottom: 1px solid var(--line);
-    color: var(--white);
-    margin-bottom: 0.3rem;
-  }
-
-  /* search */
-  .search {
-    display: inline-flex;
-    align-items: center;
-    position: relative;
-  }
-  .search-btn {
-    display: grid;
-    place-items: center;
-    padding: 0.4rem;
-    transition: opacity 0.3s;
-  }
-  .search-btn svg {
-    width: 1rem;
-    height: 1rem;
-    stroke: var(--white);
-  }
-  .search-btn:hover {
-    opacity: 0.7;
-  }
-  .search-box {
-    width: 0;
-    overflow: hidden;
-    transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-    display: flex;
-    align-items: center;
-  }
-  .search.open .search-box {
-    width: min(15rem, 42vw);
-  }
-  .search-box input {
-    width: 100%;
-    background: rgba(14, 14, 14, 0.55);
-    backdrop-filter: blur(10px);
-    border: 1px solid var(--line);
-    border-right: none;
-    color: var(--white);
-    font-family: var(--sans);
-    font-weight: 300;
-    font-size: 0.82rem;
-    padding: 0.55rem 0.9rem;
-    outline: none;
-  }
-  .search-box input::placeholder {
-    color: rgba(250, 250, 248, 0.45);
-  }
-  .search.open .search-btn {
-    border: 1px solid var(--line);
-    background: rgba(14, 14, 14, 0.55);
-    backdrop-filter: blur(10px);
-    padding: 0.55rem 0.7rem;
-  }
-
   /* per-slide caption */
+  /* Mesma grade do header e do `.container`: o título do slide nasce sob o "H" da
+     logo e as barras de progresso terminam na vertical da lupa. */
   .captions {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 10;
-    padding: 0 clamp(1.5rem, 5vw, 4.5rem) clamp(2.2rem, 6vh, 4rem);
+    width: 100%;
+    max-width: calc(var(--page-max) + 2 * var(--page-gutter));
+    margin-inline: auto;
+    padding: 0 var(--page-gutter) clamp(2.2rem, 6vh, 4rem);
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -442,7 +211,7 @@ const slides = await Promise.all(
     inset: 0;
     background: var(--white);
     transform: scaleX(0);
-    transform-origin: right;
+    transform-origin: left;
     transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
     z-index: 0;
   }
@@ -603,6 +372,8 @@ const slides = await Promise.all(
     document.getElementById('prev')?.addEventListener('click', () => go(i - 1));
     dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
     document.addEventListener('keydown', (e) => {
+      // não sequestra as setas enquanto o usuário digita na busca
+      if ((e.target as HTMLElement)?.closest('input, textarea')) return;
       if (e.key === 'ArrowRight') go(i + 1);
       if (e.key === 'ArrowLeft') go(i - 1);
     });
@@ -612,38 +383,5 @@ const slides = await Promise.all(
       else restart();
     });
     restart();
-  })();
-
-  // dropdown Marcas + busca
-  (function () {
-    const menu = document.getElementById('menuMarcas')!;
-    const btn = document.getElementById('marcasBtn')!;
-    const search = document.getElementById('search')!;
-    const searchBtn = document.getElementById('searchBtn')!;
-    const input = document.getElementById('searchInput') as HTMLInputElement;
-
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const open = menu.classList.toggle('open');
-      btn.setAttribute('aria-expanded', String(open));
-      search.classList.remove('open');
-    });
-    searchBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const open = search.classList.toggle('open');
-      menu.classList.remove('open');
-      if (open) setTimeout(() => input.focus(), 250);
-    });
-    document.addEventListener('click', (e) => {
-      if (!menu.contains(e.target as Node)) menu.classList.remove('open');
-      if (!search.contains(e.target as Node)) search.classList.remove('open');
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        menu.classList.remove('open');
-        search.classList.remove('open');
-      }
-    });
-    input.addEventListener('click', (e) => e.stopPropagation());
   })();
 </script>

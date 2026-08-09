@@ -1,0 +1,370 @@
+---
+// Busca client-side da lupa da navbar (ver CLAUDE.md): filtra o índice estático
+// gerado em /busca.json por nome, marca, referência e ano. Usada pelas duas
+// navbars — hero (fundo escuro) e páginas internas (fundo claro).
+interface Props {
+  variante?: 'hero' | 'claro';
+}
+
+const { variante = 'claro' } = Astro.props;
+---
+
+<div class:list={['busca', variante]} data-busca>
+  <div class="busca-box">
+    <input
+      type="text"
+      class="busca-input"
+      placeholder="Buscar peça, marca, referência..."
+      role="combobox"
+      aria-expanded="false"
+      aria-controls="busca-resultados"
+      aria-autocomplete="list"
+      aria-label="Buscar peça, marca ou referência"
+      autocomplete="off"
+    />
+  </div>
+  <button class="busca-btn" aria-label="Pesquisar" aria-expanded="false">
+    <svg viewBox="0 0 16 16" fill="none" stroke-width="1.5"
+      ><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg
+    >
+  </button>
+
+  <div class="busca-painel" hidden>
+    <ul class="busca-lista" id="busca-resultados" role="listbox" aria-label="Resultados da busca"></ul>
+    <p class="busca-vazio" hidden>
+      Nenhuma peça encontrada. <a href="/relogios/">Ver todas as peças</a>
+    </p>
+  </div>
+</div>
+
+<style>
+  /* tokens por variante — o desenho é o mesmo, só as cores invertem */
+  .busca {
+    --busca-bg: rgba(250, 250, 248, 0.7);
+    --busca-painel-bg: rgba(250, 250, 248, 0.94);
+    --busca-linha: var(--line-ink);
+    --busca-fg: var(--ink);
+    --busca-fg-dim: var(--ink-dim);
+    --busca-placeholder: rgba(16, 16, 16, 0.45);
+    --busca-hover: rgba(16, 16, 16, 0.05);
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+  }
+  .busca.hero {
+    --busca-bg: rgba(14, 14, 14, 0.55);
+    --busca-painel-bg: rgba(14, 14, 14, 0.82);
+    --busca-linha: var(--line);
+    --busca-fg: var(--white);
+    --busca-fg-dim: var(--white-dim);
+    --busca-placeholder: rgba(250, 250, 248, 0.45);
+    --busca-hover: rgba(250, 250, 248, 0.08);
+  }
+
+  /* campo expansível */
+  .busca-btn {
+    display: grid;
+    place-items: center;
+    padding: 0.4rem;
+    transition: opacity 0.3s;
+  }
+  .busca-btn svg {
+    width: 1rem;
+    height: 1rem;
+    stroke: var(--busca-fg);
+  }
+  .busca-btn:hover {
+    opacity: 0.7;
+  }
+  .busca-box {
+    width: 0;
+    overflow: hidden;
+    transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+    display: flex;
+    align-items: center;
+  }
+  .busca.aberta .busca-box {
+    width: min(15rem, 42vw);
+  }
+  .busca-input {
+    width: 100%;
+    background: var(--busca-bg);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--busca-linha);
+    border-right: none;
+    color: var(--busca-fg);
+    font-family: var(--sans);
+    font-weight: 300;
+    font-size: 0.82rem;
+    padding: 0.55rem 0.9rem;
+    outline: none;
+  }
+  .busca-input::placeholder {
+    color: var(--busca-placeholder);
+  }
+  .busca.aberta .busca-btn {
+    border: 1px solid var(--busca-linha);
+    background: var(--busca-bg);
+    backdrop-filter: blur(10px);
+    padding: 0.55rem 0.7rem;
+  }
+
+  /* painel de resultados */
+  .busca-painel {
+    position: absolute;
+    top: calc(100% + 0.7rem);
+    right: 0;
+    width: min(26rem, calc(100vw - 2.4rem));
+    max-height: min(26rem, 60vh);
+    overflow-y: auto;
+    background: var(--busca-painel-bg);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--busca-linha);
+    text-align: left;
+    z-index: 40;
+  }
+  .busca-painel[hidden] {
+    display: none;
+  }
+
+  /* Os itens são criados em runtime, então não recebem o atributo de escopo do
+     Astro — as regras abaixo precisam ser globais, ancoradas na lista do template. */
+  .busca-lista {
+    list-style: none;
+  }
+  .busca-lista:empty {
+    display: none;
+  }
+
+  .busca-lista :global(.busca-item a) {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.7rem 0.9rem;
+    text-decoration: none;
+    color: var(--busca-fg);
+    transition: background 0.2s;
+  }
+  .busca-lista :global(.busca-item + .busca-item a) {
+    border-top: 1px solid var(--busca-linha);
+  }
+  .busca-lista :global(.busca-item a:hover),
+  .busca-lista :global(.busca-item.ativo a) {
+    background: var(--busca-hover);
+  }
+  .busca-lista :global(.busca-item img) {
+    width: 3.4rem;
+    height: 2.6rem;
+    object-fit: cover;
+    flex: none;
+    background: var(--busca-hover);
+  }
+  .busca-lista :global(.busca-item .info) {
+    min-width: 0;
+  }
+  .busca-lista :global(.busca-item .nome) {
+    display: block;
+    font-family: var(--display);
+    font-weight: 500;
+    font-stretch: 108%;
+    font-size: 0.88rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .busca-lista :global(.busca-item .meta) {
+    display: block;
+    margin-top: 0.28rem;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 0.6rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--busca-fg-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .busca-vazio {
+    padding: 0.95rem 0.9rem;
+    font-size: 0.82rem;
+    color: var(--busca-fg-dim);
+  }
+  .busca-vazio[hidden] {
+    display: none;
+  }
+  .busca-vazio a {
+    color: var(--busca-fg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .busca-box,
+    .busca-lista :global(.busca-item a) {
+      transition-duration: 0.01ms;
+    }
+  }
+</style>
+
+<script>
+  type Peca = {
+    url: string;
+    nome: string;
+    marca: string;
+    ano: string;
+    referencia: string;
+    status: string;
+    thumb: string;
+  };
+
+  const LIMITE = 8;
+
+  const normalizar = (texto: string) =>
+    texto
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase();
+
+  const escapar = (texto: string) =>
+    texto.replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!
+    );
+
+  // Índice carregado uma vez por página, na primeira interação com a lupa
+  let indice: Promise<Peca[]> | null = null;
+  function carregarIndice() {
+    indice ??= fetch('/busca.json')
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => [] as Peca[]);
+    return indice;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-busca]').forEach((raiz) => {
+    const input = raiz.querySelector('.busca-input') as HTMLInputElement;
+    const botao = raiz.querySelector('.busca-btn') as HTMLButtonElement;
+    const painel = raiz.querySelector('.busca-painel') as HTMLElement;
+    const lista = raiz.querySelector('.busca-lista') as HTMLElement;
+    const vazio = raiz.querySelector('.busca-vazio') as HTMLElement;
+
+    let pecas: Peca[] = [];
+    let resultados: Peca[] = [];
+    let ativo = -1;
+
+    function abrir() {
+      raiz.classList.add('aberta');
+      botao.setAttribute('aria-expanded', 'true');
+      carregarIndice().then((dados) => {
+        pecas = dados;
+        if (input.value.trim()) buscar();
+      });
+      setTimeout(() => input.focus(), 250);
+    }
+
+    function fechar() {
+      raiz.classList.remove('aberta');
+      botao.setAttribute('aria-expanded', 'false');
+      esconderPainel();
+    }
+
+    function esconderPainel() {
+      painel.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      lista.innerHTML = '';
+      vazio.hidden = true;
+      resultados = [];
+      ativo = -1;
+    }
+
+    function filtrar(termo: string) {
+      const termos = normalizar(termo).split(/\s+/).filter(Boolean);
+      if (!termos.length) return [];
+      return pecas
+        .filter((p) => {
+          const alvo = normalizar(`${p.nome} ${p.marca} ${p.referencia} ${p.ano}`);
+          return termos.every((t) => alvo.includes(t));
+        })
+        .slice(0, LIMITE);
+    }
+
+    function buscar() {
+      const termo = input.value.trim();
+      if (!termo) return esconderPainel();
+
+      resultados = filtrar(termo);
+      ativo = -1;
+      lista.innerHTML = resultados
+        .map((p, i) => {
+          // resultado enxuto: foto, nome e ano (vendido continua marcado, ver CLAUDE.md)
+          const meta = [p.ano, p.status === 'vendido' ? 'Vendido' : ''].filter(Boolean).join(' · ');
+          return `<li class="busca-item" role="option" aria-selected="false" id="busca-op-${i}">
+            <a href="${escapar(p.url)}">
+              <img src="${escapar(p.thumb)}" alt="" width="68" height="52" loading="lazy" />
+              <span class="info">
+                <span class="nome">${escapar(p.nome)}</span>
+                <span class="meta">${escapar(meta)}</span>
+              </span>
+            </a>
+          </li>`;
+        })
+        .join('');
+      vazio.hidden = resultados.length > 0;
+      painel.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    function destacar(indiceNovo: number) {
+      if (!resultados.length) return;
+      const itens = lista.querySelectorAll<HTMLElement>('.busca-item');
+      ativo = (indiceNovo + itens.length) % itens.length;
+      itens.forEach((li, i) => {
+        const marcado = i === ativo;
+        li.classList.toggle('ativo', marcado);
+        li.setAttribute('aria-selected', String(marcado));
+      });
+      itens[ativo].scrollIntoView({ block: 'nearest' });
+      input.setAttribute('aria-activedescendant', `busca-op-${ativo}`);
+    }
+
+    botao.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (raiz.classList.contains('aberta')) fechar();
+      else abrir();
+    });
+
+    input.addEventListener('input', buscar);
+    input.addEventListener('focus', () => {
+      carregarIndice().then((dados) => {
+        pecas = dados;
+      });
+    });
+    input.addEventListener('click', (e) => e.stopPropagation());
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        destacar(ativo + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        destacar(ativo - 1);
+      } else if (e.key === 'Enter') {
+        const alvo = resultados[ativo >= 0 ? ativo : 0];
+        if (alvo) {
+          e.preventDefault();
+          window.location.href = alvo.url;
+        }
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!raiz.contains(e.target as Node)) fechar();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && raiz.classList.contains('aberta')) {
+        fechar();
+        botao.focus();
+      }
+    });
+  });
+</script>

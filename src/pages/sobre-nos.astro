@@ -10,9 +10,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <style>
+  /* A coluna de texto é estreita por leitura, mas alinhada à esquerda da grade
+     (a mesma da logo no header) — não centrada na tela. */
   main {
-    margin: 3.5rem auto 6rem;
-    max-width: 46rem;
+    margin-block: 3.5rem 6rem;
   }
 
   h1 {
@@ -20,6 +21,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   p {
+    max-width: 46rem;
     line-height: 1.7;
     color: var(--ink-dim);
   }

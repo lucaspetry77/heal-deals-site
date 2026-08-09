@@ -1,18 +1,19 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import LogoMarca from '../../components/LogoMarca.astro';
 import PecaCard from '../../components/PecaCard.astro';
-import { slugificar } from '../../lib/slug';
+import { contagemDisponiveis, contagemPecas, listarMarcas } from '../../lib/marcas';
 
 // Rotas geradas a partir das marcas presentes na collection (ver CLAUDE.md).
 export async function getStaticPaths() {
   const pecas = await getCollection('relogios');
-  const marcas = [...new Set(pecas.map((p) => p.data.marca))];
-  return marcas.map((marca) => ({
-    params: { marca: slugificar(marca) },
+  return listarMarcas(pecas).map((marca) => ({
+    params: { marca: marca.slug },
     props: {
       marca,
-      pecas: pecas.filter((p) => p.data.marca === marca),
+      pecas: pecas.filter((p) => p.data.marca === marca.nome),
     },
   }));
 }
@@ -24,11 +25,24 @@ const ordenadas = [...pecas].sort(
 ---
 
 <BaseLayout
-  title={`${marca} — HEAL`}
-  description={`Relógios vintage ${marca} na curadoria HEAL.`}
+  title={`${marca.nome} — HEAL`}
+  description={`Relógios vintage ${marca.nome} na curadoria HEAL.`}
 >
+  <Breadcrumb
+    itens={[
+      { texto: 'Início', href: '/' },
+      { texto: 'Marcas', href: '/marcas/' },
+      { texto: marca.nome },
+    ]}
+  />
+
   <main class="container">
-    <h1 class="label">{marca}</h1>
+    <header class="topo">
+      <LogoMarca marca={marca.slug} nome={marca.nome} altura="3.4rem" />
+      <h1 class="label">{marca.nome}</h1>
+      <p class="conta">{contagemPecas(marca.total)} · {contagemDisponiveis(marca.disponiveis)}</p>
+    </header>
+
     <div class="grid">
       {ordenadas.map((peca) => <PecaCard peca={peca} />)}
     </div>
@@ -37,11 +51,29 @@ const ordenadas = [...pecas].sort(
 
 <style>
   main {
-    margin: 3.5rem auto 6rem;
+    margin: 2.6rem auto 6rem;
   }
 
+  .topo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.4rem;
+    padding-bottom: clamp(2.4rem, 5vw, 3.4rem);
+    margin-bottom: clamp(2.4rem, 5vw, 3.4rem);
+    border-bottom: 1px solid var(--line-ink);
+    text-align: center;
+  }
+
+  /* O nome já aparece na logo; como texto ele vira legenda, não título visual. */
   h1 {
-    margin-bottom: 2rem;
+    color: var(--ink-dim);
+  }
+
+  .conta {
+    margin-top: -0.7rem;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
   }
 
   .grid {

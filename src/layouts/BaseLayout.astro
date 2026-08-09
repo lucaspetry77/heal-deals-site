@@ -2,14 +2,19 @@
 import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource-variable/hanken-grotesk';
 import '../styles/global.css';
-import Navbar from '../components/Navbar.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
 import WhatsAppFloat from '../components/WhatsAppFloat.astro';
 
 interface Props {
   title: string;
   description?: string;
-  /** Home usa a navbar própria da hero; páginas internas usam a Navbar clara. */
-  comNavbar?: boolean;
+  /** Header padrão do site — o mesmo em todas as páginas. */
+  comHeader?: boolean;
+  /** Home: o header flutua sobre a hero (mesmo desenho, tema escuro). */
+  headerSobreHero?: boolean;
+  /** Footer padrão — presente em todo o site. */
+  comFooter?: boolean;
   comWhatsAppFloat?: boolean;
   /** Na home o botão flutuante só aparece depois de rolar a hero (ver CLAUDE.md). */
   apareceAposHero?: boolean;
@@ -20,7 +25,9 @@ interface Props {
 const {
   title,
   description = 'HEAL — Loja de relógios vintage. Curadoria própria de peças de grandes casas: Rolex, Omega, Cartier, Tudor e outras.',
-  comNavbar = true,
+  comHeader = true,
+  headerSobreHero = false,
+  comFooter = true,
   comWhatsAppFloat = true,
   apareceAposHero = false,
   mensagemFloat,
@@ -39,8 +46,29 @@ const {
     <slot name="head" />
   </head>
   <body>
-    {comNavbar && <Navbar />}
+    {comHeader && <Header variante={headerSobreHero ? 'sobreposto' : 'solido'} />}
     <slot />
-    {comWhatsAppFloat && <WhatsAppFloat apareceAposHero={apareceAposHero} mensagem={mensagemFloat} />}
+    {comFooter && <Footer />}
+    {comWhatsAppFloat &&<WhatsAppFloat apareceAposHero={apareceAposHero} mensagem={mensagemFloat} />}
+
+    <script>
+      // Entrada suave dos blocos marcados com `.reveal` (estilo em global.css).
+      const alvos = document.querySelectorAll('.reveal');
+      if (alvos.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const io = new IntersectionObserver(
+          (entradas) => {
+            for (const entrada of entradas) {
+              if (!entrada.isIntersecting) continue;
+              entrada.target.classList.add('in');
+              io.unobserve(entrada.target);
+            }
+          },
+          { threshold: 0.12 }
+        );
+        alvos.forEach((alvo) => io.observe(alvo));
+      } else {
+        alvos.forEach((alvo) => alvo.classList.add('in'));
+      }
+    </script>
   </body>
 </html>

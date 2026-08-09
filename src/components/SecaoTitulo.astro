@@ -1,0 +1,41 @@
+---
+// Cabeçalho de seção das páginas internas: título display grande, opcionalmente centrado.
+interface Props {
+  centro?: boolean;
+  tag?: 'h2' | 'h3';
+  class?: string;
+}
+
+const { centro = false, tag: Tag = 'h2', class: classe } = Astro.props;
+---
+
+<div class:list={['secao-titulo', 'reveal', { centro }, classe]}>
+  <Tag><slot /></Tag>
+</div>
+
+<style>
+  .secao-titulo {
+    margin-bottom: clamp(2rem, 5vh, 3.2rem);
+  }
+
+  h2,
+  h3 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-stretch: 104%;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    max-width: 18ch;
+  }
+
+  .centro {
+    text-align: center;
+  }
+
+  .centro h2,
+  .centro h3 {
+    max-width: 22ch;
+    margin-inline: auto;
+  }
+</style>

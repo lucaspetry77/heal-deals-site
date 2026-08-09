@@ -1,0 +1,151 @@
+---
+import SecaoTitulo from './SecaoTitulo.astro';
+import CTAWhatsApp from './CTAWhatsApp.astro';
+import Botao from './Botao.astro';
+
+// Os três passos até a conversa + o último empurrão para o WhatsApp.
+// Os textos dos passos 2 e 3 descrevem o processo real da loja — ficam pendentes
+// até serem escritos com o dono, como em /como-funciona.
+interface Props {
+  nomePeca: string;
+  vendido?: boolean;
+}
+
+const { nomePeca, vendido = false } = Astro.props;
+
+const passos = [
+  {
+    titulo: 'Você chama no WhatsApp',
+    texto: 'Sem formulário, sem cadastro. Você fala direto com quem selecionou a peça.',
+  },
+  {
+    titulo: 'Tira todas as dúvidas',
+    texto: '[PENDENTE — o que a HEAL manda nesta etapa: mais fotos, vídeo da peça, respostas técnicas.]',
+  },
+  {
+    titulo: 'Pagamento e envio',
+    texto: '[PENDENTE — formas de pagamento aceitas e como funciona o envio.]',
+  },
+];
+---
+
+<section class="adquirir">
+  <div class="container">
+    <SecaoTitulo centro>Como adquirir seu próximo vintage com a HEAL</SecaoTitulo>
+
+    <ol class="passos">
+      {
+        passos.map((passo, i) => (
+          <li class="passo reveal">
+            <span class="n">{String(i + 1).padStart(2, '0')}</span>
+            <b>{passo.titulo}</b>
+            <p>{passo.texto}</p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="cta-final reveal">
+      <h2>{vendido ? 'Procurando algo nesta linha?' : 'Ainda tem dúvida sobre esta peça?'}</h2>
+      <p>
+        {
+          vendido
+            ? 'Esta peça já saiu da coleção, mas a curadoria continua. Conte o que você procura.'
+            : 'É pra isso que existe a conversa. Pergunte o que quiser antes de decidir.'
+        }
+      </p>
+      <div class="cta-acoes">
+        <CTAWhatsApp
+          nomePeca={vendido ? undefined : nomePeca}
+          texto={vendido ? 'Falar com a curadoria' : 'Falar sobre esta peça'}
+          variante="solida"
+          icone="whatsapp"
+        />
+        <Botao href="/como-funciona/" icone="seta">Como funciona a HEAL</Botao>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .adquirir {
+    padding-block: clamp(4rem, 10vh, 7rem);
+  }
+
+  .passos {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(1.2rem, 3vw, 2.5rem);
+    margin-bottom: 3rem;
+  }
+
+  .passo {
+    border-top: 1px solid var(--line-ink);
+  }
+
+  .passo .n {
+    display: block;
+    padding-top: 0.9rem;
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 0.64rem;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+  }
+
+  .passo b {
+    display: block;
+    margin: 0.6rem 0 0.55rem;
+    font-family: var(--display);
+    font-weight: 500;
+    font-stretch: 106%;
+    font-size: clamp(1.15rem, 1.9vw, 1.4rem);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .passo p {
+    max-width: 34ch;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--ink-dim);
+  }
+
+  .cta-final {
+    padding-block: clamp(2.5rem, 6vh, 4rem);
+    border-top: 1px solid var(--line-ink);
+    border-bottom: 1px solid var(--line-ink);
+    text-align: center;
+  }
+
+  .cta-final h2 {
+    margin-bottom: 0.9rem;
+    font-family: var(--display);
+    font-weight: 400;
+    font-stretch: 104%;
+    font-size: clamp(1.8rem, 4vw, 2.9rem);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+  }
+
+  .cta-final p {
+    max-width: 44ch;
+    margin: 0 auto 1.8rem;
+    color: var(--ink-dim);
+  }
+
+  .cta-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.8rem;
+  }
+
+  @media (max-width: 820px) {
+    .passos {
+      grid-template-columns: 1fr;
+      gap: 1.6rem;
+    }
+  }
+</style>

@@ -1,0 +1,113 @@
+---
+import CTAWhatsApp from './CTAWhatsApp.astro';
+import { formatarPreco } from '../lib/format';
+
+// Barra fixa de conversão da página de peça: sobe assim que a abertura sai da tela
+// e mantém nome, ano, preço e o WhatsApp sempre à mão. É o CTA fixo desta página —
+// por isso ela não usa o botão flutuante (ver `comWhatsAppFloat` em /relogios/[slug]).
+interface Props {
+  nome: string;
+  ano: string;
+  preco: number | null;
+  vendido?: boolean;
+}
+
+const { nome, ano, preco, vendido = false } = Astro.props;
+const resumo = [ano, vendido ? 'Vendido' : preco !== null ? formatarPreco(preco) : null]
+  .filter(Boolean)
+  .join(' · ');
+---
+
+<div class="barra" data-barra-peca>
+  <div class="barra-in">
+    <div class="quem">
+      <b>{nome}</b>
+      <span>{resumo}</span>
+    </div>
+    <CTAWhatsApp
+      nomePeca={vendido ? undefined : nome}
+      texto={vendido ? 'Quero algo parecido' : 'WhatsApp'}
+      variante="solida"
+      tamanho="sm"
+      icone="whatsapp"
+    />
+  </div>
+</div>
+
+<style>
+  .barra {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    background: rgba(250, 250, 248, 0.93);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line-ink);
+    transform: translateY(110%);
+    transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .barra.visivel {
+    transform: none;
+  }
+
+  .barra-in {
+    max-width: calc(var(--page-max) + 2 * var(--page-gutter));
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem var(--page-gutter);
+  }
+
+  .quem {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    min-width: 0;
+  }
+
+  .quem b {
+    font-family: var(--display);
+    font-weight: 500;
+    font-stretch: 108%;
+    font-size: 0.9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .quem span {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--ink-dim);
+  }
+
+  @media (max-width: 640px) {
+    .quem b {
+      font-size: 0.78rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .barra {
+      transition-duration: 0.01ms;
+    }
+  }
+</style>
+
+<script>
+  const barra = document.querySelector<HTMLElement>('[data-barra-peca]');
+  const abertura = document.querySelector('[data-abertura]');
+
+  if (barra && abertura) {
+    new IntersectionObserver(
+      ([entry]) => barra.classList.toggle('visivel', !entry.isIntersecting),
+      { threshold: 0 }
+    ).observe(abertura);
+  }
+</script>

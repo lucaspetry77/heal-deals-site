@@ -1,0 +1,700 @@
+---
+import { Image, getImage } from 'astro:assets';
+
+// Galeria da página de peça: coluna de miniaturas + palco grande + lightbox com zoom.
+// Renderiza três raízes (miniaturas, palco, lightbox) pra que as duas primeiras
+// entrem direto como células do grid de abertura da página.
+//
+// Qualquer elemento da página com `data-lightbox="<índice>"` abre o lightbox nessa foto
+// (as fotos das seções "de perto", "história" e "condição" usam isso).
+interface Props {
+  fotos: ImageMetadata[];
+  nome: string;
+  ano: string;
+}
+
+const { fotos, nome, ano } = Astro.props;
+const total = fotos.length;
+const legenda = (i: number) =>
+  total > 1 ? `${nome}, ${ano} — foto ${i + 1} de ${total}` : `${nome}, ${ano}`;
+
+// Versão grande usada só no lightbox (sem upscale de fotos menores que isso).
+const ampliadas = await Promise.all(
+  fotos.map((foto) =>
+    getImage({ src: foto, width: Math.min(foto.width, 1800), format: 'webp', quality: 82 })
+  )
+);
+---
+
+{
+  total > 1 && (
+    <div class="thumbs" data-thumbs>
+      <button class="thumb-nav" data-thumb-prev aria-label="Miniaturas anteriores">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M3 10l5-5 5 5" />
+        </svg>
+      </button>
+
+      <div class="thumbs-window" data-thumbs-window>
+        <div class="thumbs-track" data-thumbs-track>
+          {fotos.map((foto, i) => (
+            <button
+              class:list={['thumb', { active: i === 0 }]}
+              data-thumb={i}
+              type="button"
+              aria-label={`Ver foto ${i + 1} de ${total}`}
+            >
+              <Image src={foto} alt="" width={160} loading="lazy" />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button class="thumb-nav" data-thumb-next aria-label="Próximas miniaturas">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M3 6l5 5 5-5" />
+        </svg>
+      </button>
+    </div>
+  )
+}
+
+<div class="stage" data-stage>
+  {
+    fotos.map((foto, i) => (
+      <Image
+        class:list={['stage-img', { active: i === 0 }]}
+        src={foto}
+        alt={legenda(i)}
+        data-full={ampliadas[i].src}
+        widths={[720, 1080, 1600]}
+        sizes="(max-width: 1000px) 100vw, 55vw"
+        loading={i === 0 ? 'eager' : 'lazy'}
+        fetchpriority={i === 0 ? 'high' : undefined}
+      />
+    ))
+  }
+
+  {
+    total > 1 && (
+      <>
+        <button class="stage-arrow prev" data-stage-prev type="button" aria-label="Foto anterior">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M10 3L5 8l5 5" />
+          </svg>
+        </button>
+        <button class="stage-arrow next" data-stage-next type="button" aria-label="Próxima foto">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M6 3l5 5-5 5" />
+          </svg>
+        </button>
+        <div class="stage-count">
+          <span data-stage-atual>1</span>
+          <span class="sep">|</span>
+          <span>{total}</span>
+        </div>
+      </>
+    )
+  }
+
+  <div class="stage-hint">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+      <circle cx="7" cy="7" r="4.5"></circle>
+      <path d="M10.5 10.5L14 14M5 7h4M7 5v4"></path>
+    </svg>
+    Clique para ampliar
+  </div>
+</div>
+
+<div class="lightbox" data-lightbox-root hidden role="dialog" aria-modal="true" aria-label="Foto ampliada">
+  <div class="lb-bar">
+    <span class="label"><span data-lb-atual>1</span> / {total}</span>
+    <button class="lb-btn" data-lb-close type="button" aria-label="Fechar">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M3 3l10 10M13 3L3 13"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div class="lb-stage" data-lb-stage>
+    <img class="lb-img" data-lb-img alt="" />
+  </div>
+
+  {
+    total > 1 && (
+      <>
+        <button class="lb-nav prev" data-lb-prev type="button" aria-label="Foto anterior">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M10 3L5 8l5 5" />
+          </svg>
+        </button>
+        <button class="lb-nav next" data-lb-next type="button" aria-label="Próxima foto">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M6 3l5 5-5 5" />
+          </svg>
+        </button>
+      </>
+    )
+  }
+
+  <p class="lb-hint" data-lb-hint>Clique na imagem para dar zoom</p>
+</div>
+
+<style>
+  /* ---------- miniaturas ---------- */
+  /* A coluna acompanha a altura do palco (o JS ajusta `height`); sem JS,
+     cai no padrão de 6 miniaturas visíveis. */
+  .thumbs {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    height: calc(6 * 70px + 5 * 0.55rem + 3.9rem);
+  }
+
+  .thumbs-window {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .thumbs-track {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .thumb {
+    flex: none;
+    width: 70px;
+    height: 70px;
+    overflow: hidden;
+    background: var(--wash);
+    border: 1px solid transparent;
+    opacity: 0.55;
+    transition:
+      opacity 0.3s,
+      border-color 0.3s;
+  }
+
+  .thumb :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .thumb:hover,
+  .thumb.active {
+    opacity: 1;
+  }
+
+  .thumb.active {
+    border-color: var(--ink);
+  }
+
+  .thumb-nav {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    color: var(--ink-soft);
+    transition:
+      color 0.3s,
+      opacity 0.3s;
+  }
+
+  .thumb-nav:hover {
+    color: var(--ink);
+  }
+
+  .thumb-nav[disabled] {
+    opacity: 0.25;
+    pointer-events: none;
+  }
+
+  .thumb-nav svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ---------- palco ---------- */
+  .stage {
+    position: relative;
+    overflow: hidden;
+    background: var(--wash);
+    aspect-ratio: 4 / 3;
+    cursor: zoom-in;
+  }
+
+  .stage :global(.stage-img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  .stage :global(.stage-img.active) {
+    opacity: 1;
+  }
+
+  .stage-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 2.6rem;
+    height: 2.6rem;
+    display: grid;
+    place-items: center;
+    color: var(--ink);
+    background: rgba(250, 250, 248, 0.82);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transition:
+      opacity 0.3s,
+      background 0.3s;
+  }
+
+  .stage:hover .stage-arrow,
+  .stage-arrow:focus-visible {
+    opacity: 1;
+  }
+
+  .stage-arrow:hover {
+    background: var(--white);
+  }
+
+  .stage-arrow.prev {
+    left: 0.7rem;
+  }
+
+  .stage-arrow.next {
+    right: 0.7rem;
+  }
+
+  .stage-arrow svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .stage-count,
+  .stage-hint {
+    position: absolute;
+    bottom: 0.9rem;
+    z-index: 3;
+    font-family: var(--display);
+    background: rgba(250, 250, 248, 0.8);
+    backdrop-filter: blur(6px);
+  }
+
+  .stage-count {
+    left: 1rem;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    color: var(--ink-dim);
+  }
+
+  .stage-count .sep {
+    opacity: 0.45;
+  }
+
+  .stage-hint {
+    right: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .stage-hint svg {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+
+  /* ---------- lightbox ---------- */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(18, 18, 17, 0.95);
+  }
+
+  .lightbox[hidden] {
+    display: none;
+  }
+
+  .lb-stage {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+
+  .lb-stage.zoomed {
+    cursor: zoom-out;
+  }
+
+  .lb-img {
+    max-width: 92vw;
+    max-height: 84dvh;
+    transform: scale(1);
+    transform-origin: center center;
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .lb-stage.zoomed .lb-img {
+    transition: transform 0.12s ease-out;
+  }
+
+  .lb-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem clamp(1rem, 3vw, 2rem);
+    color: var(--white);
+  }
+
+  .lb-bar .label {
+    color: var(--white-dim);
+  }
+
+  .lb-btn,
+  .lb-nav {
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    color: var(--white);
+    transition: background 0.3s;
+  }
+
+  .lb-btn:hover,
+  .lb-nav:hover {
+    background: rgba(250, 250, 248, 0.14);
+  }
+
+  .lb-btn {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  .lb-btn svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .lb-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .lb-nav svg {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+
+  .lb-nav.prev {
+    left: clamp(0.6rem, 2vw, 1.6rem);
+  }
+
+  .lb-nav.next {
+    right: clamp(0.6rem, 2vw, 1.6rem);
+  }
+
+  .lb-hint {
+    position: absolute;
+    bottom: 1.2rem;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    text-align: center;
+    font-family: var(--display);
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--white-dim);
+  }
+
+  @media (max-width: 1000px) {
+    .thumbs {
+      flex-direction: row;
+      order: 2;
+      height: auto !important;
+    }
+
+    .thumbs-window {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .thumbs-track {
+      flex-direction: row;
+      transform: none !important;
+    }
+
+    .thumb-nav {
+      display: none;
+    }
+
+    .stage {
+      order: 1;
+    }
+
+    .stage-arrow {
+      opacity: 1;
+    }
+
+    .stage-hint {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .thumbs-track,
+    .thumb,
+    .stage :global(.stage-img),
+    .stage-arrow,
+    .lb-img,
+    .lb-btn,
+    .lb-nav {
+      transition-duration: 0.01ms;
+    }
+  }
+</style>
+
+<script>
+  const stage = document.querySelector<HTMLElement>('[data-stage]');
+  const lightbox = document.querySelector<HTMLElement>('[data-lightbox-root]');
+
+  if (stage && lightbox) {
+    const imgs = Array.from(stage.querySelectorAll<HTMLImageElement>('.stage-img'));
+    const fotos = imgs.map((img) => ({ src: img.dataset.full ?? img.currentSrc ?? img.src, alt: img.alt }));
+
+    // ---------- palco + miniaturas ----------
+    const colunaThumbs = document.querySelector<HTMLElement>('[data-thumbs]');
+    const janelaThumbs = document.querySelector<HTMLElement>('[data-thumbs-window]');
+    const thumbs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-thumb]'));
+    const track = document.querySelector<HTMLElement>('[data-thumbs-track]');
+    const btnPrev = document.querySelector<HTMLButtonElement>('[data-thumb-prev]');
+    const btnNext = document.querySelector<HTMLButtonElement>('[data-thumb-next]');
+    const contador = stage.querySelector<HTMLElement>('[data-stage-atual]');
+    let visiveis = 6;
+    let atual = 0;
+    let deslocamento = 0;
+
+    const passo = () =>
+      thumbs.length > 1
+        ? thumbs[1].getBoundingClientRect().top - thumbs[0].getBoundingClientRect().top
+        : 70;
+    const maxDeslocamento = () => Math.max(0, thumbs.length - visiveis);
+
+    function medirVisiveis() {
+      if (!janelaThumbs) return;
+      const altura = janelaThumbs.getBoundingClientRect().height;
+      const p = passo();
+      visiveis = p > 0 ? Math.max(1, Math.floor((altura + (p - 70)) / p)) : 6;
+      const cabemTodas = thumbs.length <= visiveis;
+      if (btnPrev) btnPrev.hidden = cabemTodas;
+      if (btnNext) btnNext.hidden = cabemTodas;
+    }
+
+    function deslizar() {
+      if (!track) return;
+      if (window.innerWidth <= 1000) {
+        track.style.transform = '';
+        return;
+      }
+      deslocamento = Math.max(0, Math.min(maxDeslocamento(), deslocamento));
+      track.style.transform = `translateY(${-deslocamento * passo()}px)`;
+      if (btnPrev) btnPrev.disabled = deslocamento <= 0;
+      if (btnNext) btnNext.disabled = deslocamento >= maxDeslocamento();
+    }
+
+    function irPara(n: number) {
+      atual = (n + imgs.length) % imgs.length;
+      imgs.forEach((img, i) => img.classList.toggle('active', i === atual));
+      thumbs.forEach((t, i) => {
+        t.classList.toggle('active', i === atual);
+        t.setAttribute('aria-current', i === atual ? 'true' : 'false');
+      });
+      if (contador) contador.textContent = String(atual + 1);
+
+      if (atual < deslocamento) deslocamento = atual;
+      else if (atual > deslocamento + visiveis - 1) deslocamento = atual - visiveis + 1;
+      deslizar();
+    }
+
+    thumbs.forEach((t, i) => t.addEventListener('click', () => irPara(i)));
+    stage.querySelector('[data-stage-prev]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      irPara(atual - 1);
+    });
+    stage.querySelector('[data-stage-next]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      irPara(atual + 1);
+    });
+    btnPrev?.addEventListener('click', () => {
+      deslocamento = Math.max(0, deslocamento - 1);
+      deslizar();
+    });
+    btnNext?.addEventListener('click', () => {
+      deslocamento = Math.min(maxDeslocamento(), deslocamento + 1);
+      deslizar();
+    });
+    // ---------- palco casa com a coluna de informação, miniaturas casam com o palco ----------
+    const info = document.querySelector<HTMLElement>('[data-peca-info]');
+
+    const sincronizar = () => {
+      if (window.innerWidth <= 1000) {
+        stage.style.height = '';
+        stage.style.aspectRatio = '4 / 3';
+        if (colunaThumbs) colunaThumbs.style.height = '';
+      } else if (info) {
+        stage.style.aspectRatio = 'auto';
+        stage.style.height = `${info.getBoundingClientRect().height}px`;
+        if (colunaThumbs) colunaThumbs.style.height = stage.style.height;
+      }
+      medirVisiveis();
+      deslizar();
+    };
+
+    if (info) new ResizeObserver(sincronizar).observe(info);
+    window.addEventListener('resize', sincronizar);
+    document.fonts?.ready.then(sincronizar);
+    irPara(0);
+    sincronizar();
+
+    // ---------- lightbox ----------
+    const lbStage = lightbox.querySelector<HTMLElement>('[data-lb-stage]')!;
+    const lbImg = lightbox.querySelector<HTMLImageElement>('[data-lb-img]')!;
+    const lbAtual = lightbox.querySelector<HTMLElement>('[data-lb-atual]');
+    const lbHint = lightbox.querySelector<HTMLElement>('[data-lb-hint]');
+    const fechar = lightbox.querySelector<HTMLButtonElement>('[data-lb-close]')!;
+    let indice = 0;
+    let zoom = 1;
+    let ultimoFoco: HTMLElement | null = null;
+
+    function zerarZoom() {
+      zoom = 1;
+      lbStage.classList.remove('zoomed');
+      lbImg.style.transformOrigin = 'center center';
+      lbImg.style.transform = 'scale(1)';
+      if (lbHint) lbHint.textContent = 'Clique na imagem para dar zoom';
+    }
+
+    function mostrar(n: number) {
+      indice = (n + fotos.length) % fotos.length;
+      lbImg.src = fotos[indice].src;
+      lbImg.alt = fotos[indice].alt;
+      if (lbAtual) lbAtual.textContent = String(indice + 1);
+      zerarZoom();
+    }
+
+    function abrir(n: number) {
+      ultimoFoco = document.activeElement as HTMLElement;
+      mostrar(n);
+      lightbox.hidden = false;
+      document.body.style.overflow = 'hidden';
+      fechar.focus();
+    }
+
+    function fecharLightbox() {
+      lightbox.hidden = true;
+      document.body.style.overflow = '';
+      zerarZoom();
+      ultimoFoco?.focus();
+    }
+
+    function definirOrigem(e: MouseEvent) {
+      const r = lbImg.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * 100;
+      const y = ((e.clientY - r.top) / r.height) * 100;
+      lbImg.style.transformOrigin = `${Math.max(0, Math.min(100, x))}% ${Math.max(0, Math.min(100, y))}%`;
+    }
+
+    stage.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('.stage-arrow')) return;
+      abrir(atual);
+    });
+
+    // qualquer foto da página pode abrir o lightbox no índice que declarar
+    document.querySelectorAll<HTMLElement>('[data-lightbox]').forEach((el) => {
+      el.addEventListener('click', () => abrir(Number(el.dataset.lightbox) || 0));
+    });
+
+    lbStage.addEventListener('click', (e) => {
+      if (zoom === 1) {
+        definirOrigem(e);
+        zoom = 2.6;
+        lbStage.classList.add('zoomed');
+        lbImg.style.transform = `scale(${zoom})`;
+        if (lbHint) lbHint.textContent = 'Mova o cursor para explorar · clique para reduzir';
+      } else {
+        zerarZoom();
+      }
+    });
+    lbStage.addEventListener('mousemove', (e) => {
+      if (zoom > 1) definirOrigem(e);
+    });
+    lbStage.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        definirOrigem(e);
+        zoom = Math.min(4, Math.max(1, zoom + (e.deltaY < 0 ? 0.35 : -0.35)));
+        lbStage.classList.toggle('zoomed', zoom > 1);
+        lbImg.style.transform = `scale(${zoom})`;
+      },
+      { passive: false }
+    );
+
+    fechar.addEventListener('click', fecharLightbox);
+    lightbox.querySelector('[data-lb-prev]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      mostrar(indice - 1);
+    });
+    lightbox.querySelector('[data-lb-next]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      mostrar(indice + 1);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (lightbox.hidden) return;
+
+      if (e.key === 'Escape') fecharLightbox();
+      if (e.key === 'ArrowRight') mostrar(indice + 1);
+      if (e.key === 'ArrowLeft') mostrar(indice - 1);
+
+      if (e.key === 'Tab') {
+        // foco circula só entre os controles do diálogo
+        const focaveis = Array.from(lightbox.querySelectorAll<HTMLElement>('button'));
+        if (focaveis.length === 0) return;
+        const pos = focaveis.indexOf(document.activeElement as HTMLElement);
+        const proximo = e.shiftKey ? pos - 1 : pos + 1;
+        e.preventDefault();
+        focaveis[(proximo + focaveis.length) % focaveis.length].focus();
+      }
+    });
+  }
+</script>

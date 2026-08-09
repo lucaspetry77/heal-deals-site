@@ -5,21 +5,38 @@ import { formatarPreco } from '../lib/format';
 
 interface Props {
   peca: CollectionEntry<'relogios'>;
+  /** No hover, revela a segunda foto da peça (usado na régua de recomendados). */
+  trocaNoHover?: boolean;
 }
 
-const { peca } = Astro.props;
+const { peca, trocaNoHover = false } = Astro.props;
 const { nome, ano, preco, status, fotos } = peca.data;
 const vendido = status === 'vendido';
+const fotoHover = trocaNoHover && fotos.length > 1 ? fotos[1] : null;
 ---
 
 <a class="peca-card" class:list={{ vendido }} href={`/relogios/${peca.id}/`}>
   <div class="foto">
     <Image
+      class="capa"
       src={fotos[0]}
       alt={`${nome} — ${ano}`}
       widths={[480, 800, 1200]}
       sizes="(max-width: 720px) 100vw, 33vw"
     />
+    {
+      fotoHover && (
+        <Image
+          class="hover"
+          src={fotoHover}
+          alt=""
+          aria-hidden="true"
+          widths={[480, 800, 1200]}
+          sizes="(max-width: 720px) 100vw, 33vw"
+          loading="lazy"
+        />
+      )
+    }
     {vendido && <span class="badge label">Vendido</span>}
   </div>
   <h3 class="nome">{nome}</h3>
@@ -41,19 +58,37 @@ const vendido = status === 'vendido';
     background: rgba(16, 16, 16, 0.04);
   }
 
-  .foto img {
+  .foto :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
     transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  .peca-card:hover .foto img {
+  .peca-card:hover .foto :global(img) {
     transform: scale(1.03);
   }
 
-  .vendido .foto img {
+  /* segunda foto por cima da capa, revelada no hover */
+  .foto :global(.hover) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition:
+      opacity 0.5s ease,
+      transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .peca-card:hover .foto :global(.hover) {
+    opacity: 1;
+  }
+
+  .vendido .foto :global(img) {
     filter: grayscale(0.35);
+    opacity: 0.85;
+  }
+
+  .vendido:hover .foto :global(.hover) {
     opacity: 0.85;
   }
 
@@ -95,7 +130,7 @@ const vendido = status === 'vendido';
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .foto img {
+    .foto :global(img) {
       transition: none;
     }
   }

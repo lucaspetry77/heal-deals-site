@@ -1,0 +1,105 @@
+---
+import { Image } from 'astro:assets';
+
+// Foto que abre de um recorte pequeno até a tela inteira conforme o scroll.
+// Com `prefers-reduced-motion` vira uma foto larga e estática (sem trilho de scroll).
+interface Props {
+  foto: ImageMetadata;
+  alt: string;
+}
+
+const { foto, alt } = Astro.props;
+---
+
+<div class="expansiva" data-expansiva>
+  <div class="grude">
+    <figure class="moldura" data-expansiva-figura>
+      <Image
+        src={foto}
+        alt={alt}
+        widths={[900, 1400, 1920]}
+        sizes="100vw"
+        loading="lazy"
+      />
+    </figure>
+  </div>
+</div>
+
+<style>
+  .expansiva {
+    position: relative;
+    height: 230vh;
+    margin: clamp(1rem, 2.5vh, 1.8rem) 0;
+  }
+
+  .grude {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .moldura {
+    width: var(--w, 62%);
+    height: var(--h, 56%);
+    overflow: hidden;
+    background: var(--wash);
+    will-change: width, height;
+  }
+
+  .moldura :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(var(--s, 1.08));
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce), (scripting: none) {
+    .expansiva {
+      height: auto;
+      margin: 2rem 0;
+    }
+
+    .grude {
+      position: static;
+      height: auto;
+    }
+
+    .moldura {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 16 / 9;
+    }
+
+    .moldura :global(img) {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const secao = document.querySelector<HTMLElement>('[data-expansiva]');
+  const figura = document.querySelector<HTMLElement>('[data-expansiva-figura]');
+
+  if (secao && figura && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+    const atualizar = () => {
+      const trilho = secao.offsetHeight - window.innerHeight;
+      if (trilho <= 0) return;
+      const p = Math.min(1, Math.max(0, -secao.getBoundingClientRect().top / trilho));
+      // easeInOutQuad — mesma curva da referência
+      const t = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      figura.style.setProperty('--w', `${lerp(62, 100, t)}%`);
+      figura.style.setProperty('--h', `${lerp(56, 100, t)}%`);
+      figura.style.setProperty('--s', String(lerp(1.08, 1, t)));
+    };
+
+    window.addEventListener('scroll', atualizar, { passive: true });
+    window.addEventListener('resize', atualizar);
+    atualizar();
+  }
+</script>

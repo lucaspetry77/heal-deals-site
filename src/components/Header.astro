@@ -1,0 +1,303 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import logoBranca from '../assets/logos/logo-heal-branca.png';
+import logoPreta from '../assets/logos/logo-heal-preta.png';
+import { slugificar } from '../lib/slug';
+import Busca from './Busca.astro';
+
+// Header único do site: mesmo desenho em todas as páginas — linha única, lockup
+// (logo + subtítulo) à esquerda e navegação à direita, com respiro das bordas.
+// Só o tema muda: `solido` nas páginas claras (com linha de baixo) e `sobreposto`
+// na home, flutuando sobre a hero em cores invertidas.
+interface Props {
+  variante?: 'sobreposto' | 'solido';
+}
+
+const { variante = 'solido' } = Astro.props;
+const sobreposto = variante === 'sobreposto';
+
+const pecas = await getCollection('relogios');
+const marcas = [...new Set(pecas.map((p) => p.data.marca))].sort();
+---
+
+<header class:list={['site-header', variante]}>
+  <div class="header-in">
+    <a class="logo-lockup" href="/" aria-label="HEAL — página inicial">
+      <Image
+        class="logo"
+        src={sobreposto ? logoBranca : logoPreta}
+        alt="HEAL"
+        width={112}
+        densities={[1, 2, 3]}
+      />
+      <span class="lockup-divider"></span>
+      <span class="tagline"><span>Relógios</span><span>Vintage</span></span>
+    </a>
+
+    <nav class="navbar" aria-label="Navegação principal">
+      <div class="menu-marcas">
+        <button class="nav-item marcas-btn" aria-haspopup="true" aria-expanded="false">
+          Marcas
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+            ><path d="M3 6l5 5 5-5"></path></svg
+          >
+        </button>
+        <div class="dropdown" role="menu">
+          <a class="all" href="/marcas/" role="menuitem">Ver todas as marcas</a>
+          {
+            marcas.map((marca) => (
+              <a href={`/marcas/${slugificar(marca)}/`} role="menuitem">
+                {marca}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+      <a class="nav-item" href="/sobre-nos/">Sobre nós</a>
+      <a class="nav-item" href="/como-funciona/">Como funciona</a>
+      <Busca variante={sobreposto ? 'hero' : 'claro'} />
+    </nav>
+  </div>
+</header>
+
+<style>
+  /* Um só desenho, dois temas: as variantes trocam apenas estas variáveis.
+     A barra sangra de ponta a ponta (a linha de baixo é full-bleed), mas o conteúdo
+     dela mora na mesma grade de `.container` — é essa grade que todas as páginas seguem. */
+  .site-header {
+    --hd-fg: var(--ink);
+    --hd-fg-dim: var(--ink-dim);
+    --hd-line: var(--line-ink);
+    --hd-menu-bg: rgba(250, 250, 248, 0.88);
+    --hd-menu-hover: rgba(16, 16, 16, 0.05);
+    /* Largura da CAIXA da logo. O PNG preto tem ~14.9% de margem transparente à
+       esquerda e ~13.5% à direita; o branco não tem nenhuma. Por isso a caixa da
+       branca é menor (71.6%) — assim o desenho sai do mesmo tamanho nas duas. */
+    --logo-w: clamp(3.8rem, 6vw, 4.8rem);
+    --logo-bleed: -0.149;
+    padding-inline: var(--page-gutter);
+    position: relative;
+    z-index: 30;
+  }
+
+  .site-header.solido {
+    border-bottom: 1px solid var(--line-ink);
+  }
+
+  /* Sobre a hero: mesma marcação, cores invertidas, flutuando no topo da página. */
+  .site-header.sobreposto {
+    --hd-fg: var(--white);
+    --hd-fg-dim: var(--white-dim);
+    --hd-line: var(--line);
+    --hd-menu-bg: rgba(14, 14, 14, 0.72);
+    --hd-menu-hover: rgba(250, 250, 248, 0.07);
+    --logo-w: calc(clamp(3.8rem, 6vw, 4.8rem) * 0.716);
+    --logo-bleed: 0;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+  }
+
+  .header-in {
+    max-width: var(--page-max);
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    padding-block: 1.1rem;
+  }
+
+  /* lockup */
+  .logo-lockup {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    text-decoration: none;
+  }
+
+  /* Puxamos o desenho pra fora da margem transparente pro "H" cair exatamente na
+     borda da grade — é ele, e não a caixa da imagem, que o conteúdo das páginas segue. */
+  .logo {
+    display: block;
+    width: var(--logo-w);
+    height: auto;
+    margin-left: calc(var(--logo-w) * var(--logo-bleed));
+  }
+  .sobreposto .logo {
+    filter: drop-shadow(0 2px 10px rgba(10, 10, 10, 0.4));
+  }
+  .lockup-divider {
+    width: 1px;
+    align-self: stretch;
+    background: var(--hd-line);
+  }
+  .tagline {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.32em;
+    text-align: left;
+    font-family: var(--display);
+    font-weight: 400;
+    font-stretch: 105%;
+    font-size: clamp(0.5rem, 0.9vw, 0.58rem);
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--hd-fg-dim);
+    line-height: 1;
+  }
+
+  /* navbar */
+  .navbar {
+    display: flex;
+    align-items: center;
+    gap: 2.4rem;
+    position: relative;
+  }
+
+  /* Mesma lógica da logo, do outro lado: o ícone da lupa tem o padding do botão
+     em volta. Fechada, a lupa encosta na borda da grade; aberta, quem encosta é
+     a caixa do campo de busca. */
+  .navbar :global(.busca-btn) {
+    margin-right: -0.4rem;
+  }
+  .navbar :global(.busca.aberta .busca-btn) {
+    margin-right: 0;
+  }
+  .nav-item {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--hd-fg);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0;
+    position: relative;
+    transition: color 0.3s;
+  }
+  .nav-item::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 1px;
+    width: 100%;
+    background: var(--hd-fg);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .nav-item:hover::after {
+    transform: scaleX(1);
+  }
+  .nav-item svg {
+    width: 0.7rem;
+    height: 0.7rem;
+    transition: transform 0.3s;
+  }
+  .menu-marcas.open .nav-item svg {
+    transform: rotate(180deg);
+  }
+
+  /* dropdown */
+  .menu-marcas {
+    position: relative;
+  }
+  .dropdown {
+    position: absolute;
+    top: calc(100% + 0.8rem);
+    left: 50%;
+    transform: translate(-50%, -6px);
+    min-width: 15rem;
+    background: var(--hd-menu-bg);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--hd-line);
+    padding: 0.5rem 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.3s,
+      transform 0.3s,
+      visibility 0.3s;
+  }
+  .menu-marcas.open .dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+  .dropdown a {
+    display: block;
+    padding: 0.7rem 1.3rem;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--hd-fg-dim);
+    text-decoration: none;
+    text-align: left;
+    transition:
+      color 0.25s,
+      background 0.25s,
+      padding-left 0.25s;
+  }
+  .dropdown a:hover {
+    color: var(--hd-fg);
+    background: var(--hd-menu-hover);
+    padding-left: 1.6rem;
+  }
+  .dropdown a.all {
+    border-bottom: 1px solid var(--hd-line);
+    color: var(--hd-fg);
+    margin-bottom: 0.3rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-item::after,
+    .dropdown {
+      transition-duration: 0.01ms;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .header-in {
+      gap: 1rem;
+    }
+    .navbar {
+      gap: 1.2rem;
+    }
+    .lockup-divider,
+    .tagline {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  // dropdown Marcas — a busca tem comportamento próprio em Busca.astro
+  const header = document.querySelector('.site-header');
+  if (header) {
+    const menu = header.querySelector('.menu-marcas')!;
+    const btn = header.querySelector('.marcas-btn')!;
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = menu.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', (e) => {
+      if (!menu.contains(e.target as Node)) menu.classList.remove('open');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') menu.classList.remove('open');
+    });
+  }
+</script>

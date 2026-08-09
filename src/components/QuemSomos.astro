@@ -1,0 +1,133 @@
+---
+import { Image } from 'astro:assets';
+import retratoPlaceholder from '../assets/marca/retrato-placeholder.png';
+
+// ────────────────────────────────────────────────────────────────────────────
+// TEXTO DA SEÇÃO — o dono edita aqui (título e parágrafos).
+// ────────────────────────────────────────────────────────────────────────────
+const TITULO = 'Quem somos';
+
+const PARAGRAFOS = [
+  'Somos uma curadoria de relógios vintage. Nosso critério é claro: só vendemos o que nós mesmos compraríamos.',
+  'Não somos um estoque nem um marketplace, e sim uma coleção pequena, escolhida peça por peça.',
+  'Cada relógio que entra aqui passa por avaliação de procedência, revisão completa e um relatório de condição honesto — inclusive sobre o que não é perfeito. Se um relógio não passaria no nosso próprio critério de compra, ele não entra na coleção.',
+];
+
+// ────────────────────────────────────────────────────────────────────────────
+// FOTO — retrato vertical da marca (bancada, ateliê, o curador trabalhando).
+// A foto real ainda não existe. Para trocar:
+//   1. coloque o arquivo em src/assets/marca/ (formato retrato, ~2:3);
+//   2. troque o import acima por ele;
+//   3. mude EH_PLACEHOLDER para false e escreva o ALT real.
+// ────────────────────────────────────────────────────────────────────────────
+const EH_PLACEHOLDER = true;
+const FOTO = retratoPlaceholder;
+const ALT = EH_PLACEHOLDER ? '' : '[PENDENTE — descrever a foto real da HEAL]';
+---
+
+<div class="quem-somos">
+  <figure class="foto reveal">
+    <Image
+      src={FOTO}
+      alt={ALT}
+      widths={[440, 720, 900]}
+      sizes="(max-width: 900px) 92vw, 40vw"
+      loading="lazy"
+      decoding="async"
+      aria-hidden={EH_PLACEHOLDER ? 'true' : undefined}
+    />
+    {
+      EH_PLACEHOLDER && (
+        <figcaption class="placeholder label">
+          Placeholder — foto real da HEAL pendente
+        </figcaption>
+      )
+    }
+  </figure>
+
+  <div class="texto reveal">
+    <h2>{TITULO}</h2>
+    {PARAGRAFOS.map((paragrafo) => <p>{paragrafo}</p>)}
+  </div>
+</div>
+
+<style>
+  /* Desktop: texto à esquerda, foto à direita. A foto vem antes no HTML porque no
+     mobile ela aparece primeiro (o grid a reposiciona no desktop). */
+  .quem-somos {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 0.72fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 5rem);
+  }
+
+  .foto {
+    grid-area: 1 / 2;
+  }
+
+  .texto {
+    grid-area: 1 / 1;
+  }
+
+  .texto h2 {
+    margin-bottom: clamp(1.4rem, 3vh, 2rem);
+    font-family: var(--display);
+    font-weight: 400;
+    font-stretch: 104%;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+  }
+
+  .texto p {
+    max-width: 46ch;
+    font-size: 1.02rem;
+    line-height: 1.65;
+    color: var(--ink-dim);
+  }
+
+  .texto p + p {
+    margin-top: 1.1rem;
+  }
+
+  figure.foto {
+    position: relative;
+    margin: 0;
+  }
+
+  .foto :global(img) {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    background: var(--line-ink-soft);
+  }
+
+  /* Marcação visível do placeholder — some junto com ele quando a foto real entrar. */
+  .placeholder {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.18em;
+    color: var(--white);
+    background: rgba(16, 16, 16, 0.72);
+  }
+
+  /* Mobile: empilha com a foto primeiro. */
+  @media (max-width: 900px) {
+    .quem-somos {
+      grid-template-columns: 1fr;
+      gap: 2.2rem;
+    }
+
+    .foto,
+    .texto {
+      grid-area: auto;
+    }
+
+    .foto {
+      max-width: 26rem;
+    }
+  }
+</style>

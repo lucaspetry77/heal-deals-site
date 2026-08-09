@@ -1,37 +1,28 @@
 ---
+import { rotularSpec } from '../lib/specs';
+
 interface Props {
   especificacoes: Record<string, string>;
 }
 
 const { especificacoes } = Astro.props;
-
-// Rótulos de exibição das chaves típicas do schema; chave desconhecida cai no fallback capitalizado.
-const rotulos: Record<string, string> = {
-  referencia: 'Referência',
-  calibre: 'Calibre',
-  caixa: 'Caixa',
-  diametro: 'Diâmetro',
-  pulseira: 'Pulseira',
-  condicao: 'Condição',
-  procedencia: 'Procedência',
-  acompanha: 'Acompanha',
-};
-
 const linhas = Object.entries(especificacoes);
 ---
 
 {
-  linhas.length > 0 && (
+  linhas.length > 0 ? (
     <table class="specs">
       <tbody>
         {linhas.map(([chave, valor]) => (
           <tr>
-            <th scope="row">{rotulos[chave] ?? chave}</th>
+            <th scope="row">{rotularSpec(chave)}</th>
             <td>{valor}</td>
           </tr>
         ))}
       </tbody>
     </table>
+  ) : (
+    <p class="pendente">[PENDENTE — especificações desta peça: coletar com o dono.]</p>
   )
 }
 
@@ -66,5 +57,12 @@ const linhas = Object.entries(especificacoes);
   td {
     font-size: 0.95rem;
     font-weight: 400;
+  }
+
+  .pendente {
+    border-top: 1px solid var(--line-ink);
+    padding-top: 0.9rem;
+    font-size: 0.95rem;
+    color: var(--ink-dim);
   }
 </style>

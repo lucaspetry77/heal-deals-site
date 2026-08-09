@@ -1,0 +1,86 @@
+---
+import audemarsPiguet from '../assets/marcas/audemars-piguet.svg';
+import baumeMercier from '../assets/marcas/baume-mercier.svg';
+import breitling from '../assets/marcas/breitling.svg';
+import cartier from '../assets/marcas/cartier.svg';
+import omega from '../assets/marcas/omega.svg';
+import patekPhilippe from '../assets/marcas/patek-philippe.svg';
+import rolex from '../assets/marcas/rolex.svg';
+import tudor from '../assets/marcas/tudor.svg';
+
+// Logos oficiais normalizadas em src/assets/marcas: tiramos só o retângulo de fundo
+// branco e recortamos o viewBox no desenho real. AS CORES SÃO AS ORIGINAIS DA MARCA,
+// fiéis elemento a elemento — coroa dourada + wordmark escuro na Rolex, escudo vermelho
+// + wordmark preto na Tudor, cruz calatrava dourada na Patek. Logo de marca no site
+// aparece sempre assim: não recolorir, não deixar herdar cor de texto.
+//
+// `proporcao` = largura/altura do viewBox; `escala` é ajuste óptico: wordmark puro e
+// deitado (Cartier, Breitling) pesa muito mais que lockup com símbolo na mesma altura.
+const LOGOS = {
+  'audemars-piguet': { svg: audemarsPiguet, proporcao: 2.504, escala: 0.92 },
+  'baume-mercier': { svg: baumeMercier, proporcao: 1.955, escala: 1.12 },
+  breitling: { svg: breitling, proporcao: 3.069, escala: 0.8 },
+  cartier: { svg: cartier, proporcao: 3.609, escala: 0.56 },
+  omega: { svg: omega, proporcao: 2.0, escala: 0.92 },
+  'patek-philippe': { svg: patekPhilippe, proporcao: 1.837, escala: 1.08 },
+  rolex: { svg: rolex, proporcao: 1.91, escala: 1 },
+  tudor: { svg: tudor, proporcao: 1.801, escala: 1 },
+} as const;
+
+interface Props {
+  /** Slug da marca (ver lib/marcas). */
+  marca: string;
+  /** Nome da marca — vira fallback textual quando ainda não temos a logo do arquivo. */
+  nome: string;
+  /** Altura de referência da logo; a escala óptica é aplicada em cima dela. */
+  altura?: string;
+}
+
+const { marca, nome, altura = '2.6rem' } = Astro.props;
+const logo = LOGOS[marca as keyof typeof LOGOS];
+const Svg = logo?.svg;
+---
+
+{
+  /* Decorativa: o nome da marca sempre aparece como texto ao lado da logo. */
+}
+<span
+  class="logo-marca"
+  class:list={{ 'sem-logo': !logo }}
+  style={`--altura:${altura};--proporcao:${logo?.proporcao ?? 1};--escala:${logo?.escala ?? 1}`}
+  aria-hidden="true"
+>
+  {Svg ? <Svg /> : nome}
+</span>
+
+<style>
+  .logo-marca {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    color: inherit;
+  }
+
+  /* Sem `fill` aqui de propósito: cada path carrega a cor original da marca e um
+     `fill` no CSS venceria o atributo do arquivo, achatando a logo numa cor só. */
+  .logo-marca :global(svg) {
+    display: block;
+    width: calc(var(--altura) * var(--escala) * var(--proporcao));
+    aspect-ratio: var(--proporcao);
+    height: auto;
+    max-width: 100%;
+  }
+
+  /* Marca sem arquivo de logo (ex: peça nova cadastrada pelo dono): wordmark tipográfico. */
+  .sem-logo {
+    font-family: var(--display);
+    font-weight: 500;
+    font-stretch: 112%;
+    font-size: calc(var(--altura) * 0.42);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1;
+    text-align: center;
+  }
+</style>

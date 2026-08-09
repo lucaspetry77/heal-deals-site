@@ -1,0 +1,61 @@
+---
+interface Item {
+  texto: string;
+  href?: string;
+}
+
+interface Props {
+  itens: Item[];
+}
+
+const { itens } = Astro.props;
+---
+
+<nav class="crumb container" aria-label="Trilha de navegação">
+  {
+    itens.map((item, i) => (
+      <>
+        {i > 0 && <i aria-hidden="true">•</i>}
+        {item.href ? <a href={item.href}>{item.texto}</a> : <b aria-current="page">{item.texto}</b>}
+      </>
+    ))
+  }
+</nav>
+
+<style>
+  .crumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    padding-top: 1.4rem;
+    font-size: 0.74rem;
+    color: var(--ink-soft);
+  }
+
+  .crumb a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition: color 0.25s;
+  }
+
+  .crumb a:hover {
+    color: var(--ink);
+  }
+
+  .crumb i {
+    font-style: normal;
+    opacity: 0.45;
+  }
+
+  .crumb b {
+    font-weight: 400;
+    color: var(--ink-dim);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .crumb a {
+      transition: none;
+    }
+  }
+</style>

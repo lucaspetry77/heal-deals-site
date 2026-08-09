@@ -1,90 +1,40 @@
 ---
+import Botao from './Botao.astro';
 import { linkWhatsApp, linkWhatsAppPeca } from '../lib/whatsapp';
 
-// CTA primário das páginas internas (fundo claro): mesmo desenho do botão da hero
-// (fill hover da direita pra esquerda), com cores invertidas pro tema claro.
+// CTA primário do site — a conversão primordial (ver CLAUDE.md).
+// Com `nomePeca`, a mensagem já vai pré-preenchida com o modelo.
 interface Props {
   nomePeca?: string;
   texto?: string;
+  variante?: 'contorno' | 'solida';
+  tamanho?: 'md' | 'sm';
+  icone?: 'seta' | 'whatsapp' | 'nenhum';
+  bloco?: boolean;
+  sobreEscuro?: boolean;
 }
 
-const { nomePeca, texto = 'Conversar no WhatsApp' } = Astro.props;
+const {
+  nomePeca,
+  texto = 'Conversar no WhatsApp',
+  variante = 'contorno',
+  tamanho = 'md',
+  icone = 'seta',
+  bloco = false,
+  sobreEscuro = false,
+} = Astro.props;
+
 const href = nomePeca ? linkWhatsAppPeca(nomePeca) : linkWhatsApp();
 ---
 
-<a class="cta" href={href} target="_blank" rel="noopener">
-  <span>{texto}</span>
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-    <path d="M2 8h11M9 4l4 4-4 4"></path>
-  </svg>
-</a>
-
-<style>
-  .cta {
-    position: relative;
-    overflow: hidden;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.7rem;
-    font-family: var(--display);
-    font-weight: 500;
-    font-size: 0.72rem;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--ink);
-    text-decoration: none;
-    border: 1px solid var(--line-ink);
-    padding: 0.85rem 1.6rem;
-    transition:
-      border-color 0.45s,
-      color 0.45s;
-  }
-
-  .cta::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--ink);
-    transform: scaleX(0);
-    transform-origin: right;
-    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-    z-index: 0;
-  }
-
-  .cta:hover::before {
-    transform: scaleX(1);
-  }
-
-  .cta:hover {
-    border-color: var(--ink);
-    color: var(--white);
-  }
-
-  .cta span,
-  .cta svg {
-    position: relative;
-    z-index: 1;
-  }
-
-  .cta:active {
-    transform: translateY(1px);
-  }
-
-  .cta svg {
-    width: 0.9rem;
-    height: 0.9rem;
-    transition: transform 0.35s;
-  }
-
-  .cta:hover svg {
-    transform: translateX(3px);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .cta,
-    .cta::before,
-    .cta svg {
-      transition-duration: 0.01ms;
-    }
-  }
-</style>
+<Botao
+  href={href}
+  variante={variante}
+  tamanho={tamanho}
+  icone={icone}
+  bloco={bloco}
+  sobreEscuro={sobreEscuro}
+  externo
+>
+  {texto}
+</Botao>
