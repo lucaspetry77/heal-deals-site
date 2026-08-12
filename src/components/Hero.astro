@@ -1,5 +1,5 @@
 ---
-import { getImage } from 'astro:assets';
+import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 
 // Port 1:1 de referencia/heal-hero.html — mesmos valores de easing, duração,
@@ -13,21 +13,32 @@ interface Props {
 
 const { pecas } = Astro.props;
 
-const slides = await Promise.all(
-  pecas.map(async (peca) => ({
-    href: `/relogios/${peca.id}/`,
-    nome: peca.data.nome,
-    ano: peca.data.ano,
-    img: await getImage({ src: peca.data.fotos[0], width: 1600, format: 'webp' }),
-  }))
-);
+const slides = pecas.map((peca) => ({
+  href: `/relogios/${peca.id}/`,
+  nome: peca.data.nome,
+  ano: peca.data.ano,
+  foto: peca.data.fotos[0],
+}));
 ---
 
-<header class="hero" id="hero">
+<header class="hero" id="hero" data-hero>
   {
     slides.map((slide, i) => (
       <div class="slide" class:list={{ active: i === 0 }}>
-        <div class="slide-img" style={`background-image:url(${slide.img.src})`} role="img" aria-label={`${slide.nome} — ${slide.ano}`} />
+        {/* `<img>` e não `background-image`: assim a primeira foto é achada pelo
+            preload scanner (é o LCP da home) e o navegador escolhe a largura pelo
+            srcset — no telefone não faz sentido baixar a versão de 1600px. */}
+        <Image
+          class="slide-img"
+          src={slide.foto}
+          alt={`${slide.nome} — ${slide.ano}`}
+          widths={[640, 960, 1280, 1600]}
+          sizes="100vw"
+          format="webp"
+          loading={i === 0 ? 'eager' : 'lazy'}
+          fetchpriority={i === 0 ? 'high' : 'auto'}
+          decoding={i === 0 ? 'sync' : 'async'}
+        />
       </div>
     ))
   }
@@ -59,10 +70,19 @@ const slides = await Promise.all(
       </div>
       <div class="dots" id="dots">
         {
-          slides.map((_, i) => (
-            <div class="dot" class:list={{ active: i === 0 }}>
-              <div class="fill" />
-            </div>
+          slides.map((slide, i) => (
+            <button
+              class="dot"
+              class:list={{ active: i === 0 }}
+              type="button"
+              aria-label={`Ver ${slide.nome}`}
+            >
+              {/* a barra visível mora aqui dentro: o botão em volta é só área de
+                  toque, senão o alvo teria os 2px de altura do traço */}
+              <span class="barra">
+                <span class="fill" />
+              </span>
+            </button>
           ))
         }
       </div>
@@ -93,14 +113,15 @@ const slides = await Promise.all(
     opacity: 1;
     pointer-events: auto;
   }
-  .slide-img {
+  .slide :global(.slide-img) {
     position: absolute;
     inset: 0;
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
   }
-  .slide.active .slide-img {
+  .slide.active :global(.slide-img) {
     animation: kenburns var(--dur) linear forwards;
   }
   @keyframes kenburns {
@@ -137,7 +158,8 @@ const slides = await Promise.all(
     width: 100%;
     max-width: calc(var(--page-max) + 2 * var(--page-gutter));
     margin-inline: auto;
-    padding: 0 var(--page-gutter) clamp(2.2rem, 6vh, 4rem);
+    /* a faixa do indicador de home do iPhone come o rodapé da hero */
+    padding: 0 var(--page-gutter) calc(clamp(2.2rem, 6vh, 4rem) + env(safe-area-inset-bottom));
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -278,8 +300,15 @@ const slides = await Promise.all(
     display: flex;
     gap: 0.6rem;
     align-items: center;
+    /* o padding de toque dos botões não pode virar espaço no desenho */
+    margin-block: -0.9rem;
   }
   .dot {
+    display: block;
+    padding: 0.9rem 0;
+  }
+  .dot .barra {
+    display: block;
     position: relative;
     width: 2.4rem;
     height: 2px;
@@ -287,6 +316,7 @@ const slides = await Promise.all(
     overflow: hidden;
   }
   .dot .fill {
+    display: block;
     position: absolute;
     inset: 0;
     background: var(--white);
@@ -316,7 +346,13 @@ const slides = await Promise.all(
     }
     .caption-stack {
       width: 100%;
-      min-height: 7.6rem;
+      /* nome de peça longo quebra em 3 linhas no telefone; a pilha precisa
+         reservar isso, senão a legenda transborda por cima da foto */
+      min-height: 9.5rem;
+    }
+    /* alvo de toque: 0.85rem de padding dava ~39px de altura */
+    .caption .cta {
+      padding: 1rem 1.5rem;
     }
   }
 
@@ -324,7 +360,7 @@ const slides = await Promise.all(
     .slide {
       transition-duration: 0.01ms;
     }
-    .slide.active .slide-img {
+    .slide.active :global(.slide-img) {
       animation: none;
     }
     .caption {
@@ -371,6 +407,41 @@ const slides = await Promise.all(
     document.getElementById('next')?.addEventListener('click', () => go(i + 1));
     document.getElementById('prev')?.addEventListener('click', () => go(i - 1));
     dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
+
+    // Swipe: no telefone as setas são pequenas e o gesto esperado é arrastar a foto.
+    // Só conta como swipe deslocamento horizontal dominante — rolar a página com o
+    // dedo sobre a hero (o caso comum) não pode trocar de peça.
+    const hero = document.querySelector<HTMLElement>('[data-hero]');
+    if (hero) {
+      let x0 = 0;
+      let y0 = 0;
+      let valendo = false;
+
+      hero.addEventListener(
+        'touchstart',
+        (e) => {
+          x0 = e.touches[0].clientX;
+          y0 = e.touches[0].clientY;
+          valendo = true;
+        },
+        { passive: true }
+      );
+
+      hero.addEventListener(
+        'touchend',
+        (e) => {
+          if (!valendo) return;
+          valendo = false;
+          const dx = e.changedTouches[0].clientX - x0;
+          const dy = e.changedTouches[0].clientY - y0;
+          if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+          go(dx < 0 ? i + 1 : i - 1);
+        },
+        { passive: true }
+      );
+
+      hero.addEventListener('touchcancel', () => (valendo = false), { passive: true });
+    }
     document.addEventListener('keydown', (e) => {
       // não sequestra as setas enquanto o usuário digita na busca
       if ((e.target as HTMLElement)?.closest('input, textarea')) return;

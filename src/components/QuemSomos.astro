@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import retratoPlaceholder from '../assets/marca/retrato-placeholder.png';
+import retratoHeal from '../assets/marca/retrato-heal.png';
 
 // ────────────────────────────────────────────────────────────────────────────
 // TEXTO DA SEÇÃO — o dono edita aqui (título e parágrafos).
@@ -14,15 +14,12 @@ const PARAGRAFOS = [
 ];
 
 // ────────────────────────────────────────────────────────────────────────────
-// FOTO — retrato vertical da marca (bancada, ateliê, o curador trabalhando).
-// A foto real ainda não existe. Para trocar:
-//   1. coloque o arquivo em src/assets/marca/ (formato retrato, ~2:3);
-//   2. troque o import acima por ele;
-//   3. mude EH_PLACEHOLDER para false e escreva o ALT real.
+// FOTO — retrato vertical da marca. Para trocar:
+//   1. coloque o arquivo em src/assets/marca/ (formato retrato, ~4:5);
+//   2. troque o import acima por ele e ajuste o ALT.
 // ────────────────────────────────────────────────────────────────────────────
-const EH_PLACEHOLDER = true;
-const FOTO = retratoPlaceholder;
-const ALT = EH_PLACEHOLDER ? '' : '[PENDENTE — descrever a foto real da HEAL]';
+const FOTO = retratoHeal;
+const ALT = 'Mão aberta segurando três relógios vintage da curadoria HEAL, sobre fundo preto.';
 ---
 
 <div class="quem-somos">
@@ -30,19 +27,11 @@ const ALT = EH_PLACEHOLDER ? '' : '[PENDENTE — descrever a foto real da HEAL]'
     <Image
       src={FOTO}
       alt={ALT}
-      widths={[440, 720, 900]}
+      widths={[440, 720, 1080]}
       sizes="(max-width: 900px) 92vw, 40vw"
       loading="lazy"
       decoding="async"
-      aria-hidden={EH_PLACEHOLDER ? 'true' : undefined}
     />
-    {
-      EH_PLACEHOLDER && (
-        <figcaption class="placeholder label">
-          Placeholder — foto real da HEAL pendente
-        </figcaption>
-      )
-    }
   </figure>
 
   <div class="texto reveal">
@@ -95,23 +84,12 @@ const ALT = EH_PLACEHOLDER ? '' : '[PENDENTE — descrever a foto real da HEAL]'
     margin: 0;
   }
 
+  /* 4:5 é a proporção nativa da foto — sem crop. */
   .foto :global(img) {
     width: 100%;
-    aspect-ratio: 2 / 3;
+    aspect-ratio: 4 / 5;
     object-fit: cover;
-    background: var(--line-ink-soft);
-  }
-
-  /* Marcação visível do placeholder — some junto com ele quando a foto real entrar. */
-  .placeholder {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    padding: 0.6rem 0.9rem;
-    font-size: 0.62rem;
-    letter-spacing: 0.18em;
-    color: var(--white);
-    background: rgba(16, 16, 16, 0.72);
+    background: var(--ink);
   }
 
   /* Mobile: empilha com a foto primeiro. */

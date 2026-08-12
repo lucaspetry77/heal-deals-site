@@ -1,0 +1,581 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import PecaCard from './PecaCard.astro';
+
+// Trilho horizontal de peças: vitrine deslizante com título, subtítulo e um link
+// discreto pra listagem completa no fim. Não sabe de onde vêm as peças — quem chama
+// decide a seleção (a home exclui as da hero; /marcas/[marca] passaria as da marca).
+interface Props {
+  pecas: CollectionEntry<'relogios'>[];
+  titulo: string;
+  subtitulo?: string;
+  /** Último item do trilho — não é um card de peça. `null` remove. */
+  verTodos?: { texto: string; href: string } | null;
+  /** A seção trava na tela e o trilho anda de lado conforme a página rola. */
+  dirigidoPorScroll?: boolean;
+}
+
+const {
+  pecas,
+  titulo,
+  subtitulo,
+  verTodos = { texto: 'Ver todas as peças', href: '/relogios/' },
+  dirigidoPorScroll = true,
+} = Astro.props;
+---
+
+{
+  pecas.length > 0 && (
+    <div class="trilho-pecas" data-trilho data-dirigido={dirigidoPorScroll ? '' : undefined}>
+      {/* palco = a distância de scroll vertical que a seção consome enquanto fica
+          travada. A altura extra sai do percurso horizontal real, medido no script. */}
+      <div class="palco" data-palco>
+        <div class="quadro" data-quadro>
+          <div class="cabecalho">
+            <h2>{titulo}</h2>
+            {subtitulo && <p class="subtitulo">{subtitulo}</p>}
+          </div>
+
+          <div class="pista-wrap">
+            <button
+              class="seta anterior oculta"
+              type="button"
+              data-dir="-1"
+              aria-label="Ver peças anteriores"
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M14 8H3M7 4L3 8l4 4" />
+              </svg>
+            </button>
+
+            <div class="pista" data-pista tabindex="0" role="region" aria-label={titulo}>
+              {pecas.map((peca, i) => (
+                <div class="item" style={`--i:${i}`}>
+                  <PecaCard
+                    peca={peca}
+                    trocaNoHover
+                    comPreco={false}
+                    sizes="(max-width: 640px) 88vw, (max-width: 1024px) 58vw, 45vw"
+                  />
+                </div>
+              ))}
+
+              {verTodos && (
+                <div class="item fim" style={`--i:${pecas.length}`}>
+                  <a class="ver-todos label" href={verTodos.href}>
+                    <span>{verTodos.texto}</span>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M2 8h11M9 4l4 4-4 4" />
+                    </svg>
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <button class="seta proxima" type="button" data-dir="1" aria-label="Ver mais peças">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M2 8h11M9 4l4 4-4 4" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .palco {
+    position: relative;
+  }
+
+  /* Travamento: o quadro gruda no topo enquanto o palco passa, e nesse trecho o scroll
+     da página vira o avanço horizontal do trilho. Só existe com JS (a altura do palco
+     é calculada lá) — sem ele, mobile ou reduced motion, isto aqui é fluxo normal. */
+  .fixada .quadro {
+    position: sticky;
+    top: 0;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: clamp(2rem, 6vh, 4rem);
+  }
+
+  .cabecalho {
+    margin-bottom: clamp(2rem, 5vh, 3.2rem);
+  }
+
+  /* mesmos valores do SecaoTitulo — o trilho tem cabeçalho próprio porque leva subtítulo */
+  h2 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-stretch: 104%;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    max-width: 18ch;
+  }
+
+  .subtitulo {
+    margin-top: 1rem;
+    font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+    line-height: 1.5;
+    color: var(--ink-dim);
+    max-width: 46ch;
+  }
+
+  .pista-wrap {
+    position: relative;
+  }
+
+  /* A pista sangra até a borda do container: o card cortado à direita é o que sinaliza
+     que a fila continua. Do lado esquerdo ela recomeça no gutter da página. */
+  .pista {
+    --gap: clamp(0.9rem, 1.8vw, 1.8rem);
+    --peca-aspecto: 1 / 1;
+    display: grid;
+    grid-auto-flow: column;
+    /* Peça grande, no espírito da referência (furlanmarri): uma domina a vista e a
+       seguinte entra cortada pela borda, sinalizando a fila.
+       O `min` com vh é o que segura o tamanho, e não é decorativo: o card é foto 1:1 +
+       nome/ano, e na seção travada essa altura divide 100dvh com o cabeçalho. Sem teto
+       por altura a foto estoura o quadro, o quadro fica mais alto que a viewport e o
+       `position: sticky` do travamento para de funcionar. */
+    grid-auto-columns: min(calc((100% - 2 * var(--gap)) / 2.2), 52vh);
+    gap: var(--gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline-start: var(--page-gutter);
+    /* o smooth global do html atrapalharia o arrasto; o botão de seta pede smooth na mão */
+    scroll-behavior: auto;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding-inline: var(--page-gutter);
+    padding-bottom: 0.5rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .pista::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pista.arrastando {
+    scroll-snap-type: none;
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  /* enquanto quem manda no trilho é o scroll da página, o snap só brigaria com ele */
+  .pista.dirigida {
+    scroll-snap-type: none;
+  }
+
+  /* revelação em stagger da esquerda pra direita, uma vez só (observer no script) */
+  .item {
+    scroll-snap-align: start;
+    opacity: 0;
+    transform: translateX(2rem);
+    transition:
+      opacity 0.7s ease,
+      transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(var(--i) * 80ms);
+  }
+
+  .trilho-pecas.visivel .item {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* último item: link discreto, não um card */
+  .fim {
+    display: flex;
+    align-items: center;
+  }
+
+  .ver-todos {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding-bottom: 0.5rem;
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line-ink);
+    transition: border-color 0.35s ease;
+  }
+
+  .ver-todos:hover {
+    border-color: var(--ink);
+  }
+
+  .ver-todos svg {
+    width: 1rem;
+    height: 1rem;
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .ver-todos:hover svg {
+    transform: translateX(0.25rem);
+  }
+
+  /* setas discretas sobre as laterais, alinhadas ao centro da foto (o bloco de texto
+     do card fica abaixo, por isso o deslocamento pra cima) */
+  .seta {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-top: -2rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: 0 2px 14px rgba(16, 16, 16, 0.12);
+    transition:
+      opacity 0.35s ease,
+      background 0.35s ease,
+      color 0.35s ease;
+  }
+
+  .seta svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .seta:hover {
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .anterior {
+    left: 0.6rem;
+  }
+
+  .proxima {
+    right: 0.6rem;
+  }
+
+  .seta.oculta {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* no toque, o swipe já resolve */
+  @media (hover: none) {
+    .seta {
+      display: none;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .pista {
+      grid-auto-columns: min(calc((100% - var(--gap)) / 1.7), 52vh);
+    }
+  }
+
+  /* abaixo de 768 a seção não trava (é swipe normal), então o teto por altura sai do
+     caminho e a peça pode ocupar quase a largura toda */
+  @media (max-width: 640px) {
+    .pista {
+      grid-auto-columns: calc((100% - var(--gap)) / 1.15);
+    }
+  }
+
+  /* sem JS nada some: o trilho continua rolável e os cards visíveis */
+  @media (scripting: none) {
+    .item {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pista {
+      scroll-snap-type: none;
+    }
+
+    .item {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    .ver-todos,
+    .ver-todos svg,
+    .seta {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // Comportamento do trilho: travamento da seção com avanço dirigido pelo scroll da
+  // página, setas, teclado, arrasto com mouse e revelação em stagger.
+  //
+  // O travamento é `position: sticky` — a página rola normal, ninguém dá preventDefault
+  // no scroll. Enquanto a seção está grudada, a distância rolada vira posição horizontal
+  // do trilho, 1px pra 1px. Quando o percurso acaba, a seção solta e a página segue.
+  const reduzido = matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const trilho of document.querySelectorAll<HTMLElement>('[data-trilho]')) {
+    const pista = trilho.querySelector<HTMLElement>('[data-pista]');
+    const palco = trilho.querySelector<HTMLElement>('[data-palco]');
+    const quadro = trilho.querySelector<HTMLElement>('[data-quadro]');
+    if (!pista || !palco || !quadro) continue;
+
+    const setas = trilho.querySelectorAll<HTMLButtonElement>('[data-dir]');
+    const passo = () => {
+      const item = pista.querySelector<HTMLElement>('.item');
+      const gap = parseFloat(getComputedStyle(pista).columnGap) || 0;
+      return item ? item.offsetWidth + gap : pista.clientWidth * 0.8;
+    };
+
+    // seta some ao chegar na ponta correspondente
+    const atualizarSetas = () => {
+      const fim = pista.scrollWidth - pista.clientWidth;
+      for (const seta of setas) {
+        const dir = Number(seta.dataset.dir);
+        const naPonta = dir < 0 ? pista.scrollLeft <= 2 : pista.scrollLeft >= fim - 2;
+        seta.classList.toggle('oculta', naPonta || fim <= 0);
+      }
+    };
+
+    // ── travamento + avanço dirigido pelo scroll ────────────────────────────
+    let percurso = 0; // quanto o trilho tem pra andar na horizontal
+    let travada = false; // a seção está no modo travado
+    let dirigido = true; // false depois que o usuário pega o trilho na mão
+    let pendente = false;
+
+    const posicionar = () => {
+      if (!travada) return;
+
+      // o quadro fica grudado exatamente enquanto sobra palco embaixo dele
+      const curso = palco.offsetHeight - quadro.offsetHeight;
+      if (curso <= 0) return;
+
+      // -top do palco = quanto já foi rolado dentro do trecho travado
+      const andado = -palco.getBoundingClientRect().top;
+      const progresso = Math.min(1, Math.max(0, andado / curso));
+      pista.scrollLeft = progresso * percurso;
+    };
+
+    const soltar = () => {
+      travada = false;
+      trilho.classList.remove('fixada');
+      pista.classList.remove('dirigida');
+      palco.style.height = '';
+    };
+
+    const configurar = () => {
+      // depois que o usuário assume o trilho, nada aqui mexe mais na seção
+      if (!dirigido) return;
+
+      // No toque o swipe já resolve, e travar a página em tela pequena é pior que o
+      // efeito. O piso de altura é pelo telefone deitado: passa dos 768 de largura,
+      // mas a seção travada quer 100dvh e sobraria uma faixa de ~390px pro card.
+      if (
+        !trilho.hasAttribute('data-dirigido') ||
+        reduzido.matches ||
+        innerWidth < 768 ||
+        innerHeight < 600
+      ) {
+        return soltar();
+      }
+
+      const medido = pista.scrollWidth - pista.clientWidth;
+      if (medido <= 0) return soltar();
+
+      percurso = medido;
+      travada = true;
+      trilho.classList.add('fixada');
+      pista.classList.add('dirigida');
+      // o palco precisa ser o quadro grudado + o percurso horizontal a consumir: assim
+      // a seção destrava no instante em que o último card chega. Mede o quadro depois
+      // da classe, porque é ela que lhe dá a altura de viewport.
+      palco.style.height = '';
+      palco.style.height = `${quadro.offsetHeight + percurso}px`;
+      posicionar();
+    };
+
+    // Usuário pegou o trilho na mão: para de dirigir e encurta o palco até onde já foi
+    // consumido, pra seção destravar no próximo gesto em vez de segurar a página com o
+    // trilho parado. A classe `fixada` fica — tirar o sticky agora daria um salto.
+    // Só há o que assumir enquanto a seção está de fato dirigindo o trilho: fora disso
+    // (mobile, reduced motion, trilho sem transbordo) o gesto é só scroll normal e não
+    // pode queimar o modo dirigido pro resto da sessão.
+    const assumirControle = () => {
+      if (!dirigido || !travada) return;
+      dirigido = false;
+      travada = false;
+      pista.classList.remove('dirigida');
+      const andado = Math.max(0, -palco.getBoundingClientRect().top);
+      palco.style.height = `${quadro.offsetHeight + andado}px`;
+    };
+
+    const aoRolar = () => {
+      pendente = false;
+      if (dirigido) return posicionar();
+
+      // Rearma quando a seção inteira voltou pra baixo da viewport: o usuário saiu dela,
+      // então a próxima descida recomeça com o trilho dirigido pelo scroll. Sem isto, um
+      // único gesto horizontal desligava o efeito pro resto da visita à página.
+      // Só rearma por este lado — crescer o palco de volta com a viewport ABAIXO dele
+      // empurraria a página e daria um salto sob o dedo do usuário.
+      if (palco.getBoundingClientRect().top <= innerHeight) return;
+      dirigido = true;
+      configurar();
+    };
+
+    addEventListener(
+      'scroll',
+      () => {
+        if (pendente) return;
+        pendente = true;
+        requestAnimationFrame(aoRolar);
+      },
+      { passive: true }
+    );
+
+    addEventListener('resize', configurar);
+    addEventListener('load', configurar);
+    configurar();
+
+    for (const seta of setas) {
+      seta.addEventListener('click', () => {
+        assumirControle();
+        pista.scrollBy({
+          left: Number(seta.dataset.dir) * passo(),
+          behavior: reduzido.matches ? 'auto' : 'smooth',
+        });
+      });
+    }
+
+    pista.addEventListener('scroll', atualizarSetas, { passive: true });
+    addEventListener('resize', atualizarSetas);
+    atualizarSetas();
+
+    // navegar por Tab rola o trilho até o card focado: quem manda agora é o teclado
+    pista.addEventListener('focusin', assumirControle);
+
+    // Gestos que passam o trilho pras mãos do usuário. No toque só vale swipe
+    // horizontal: rolar a página com o dedo em cima dos cards é o caso comum no
+    // mobile e não pode desligar o efeito.
+    let toqueX = 0;
+    let toqueY = 0;
+
+    pista.addEventListener(
+      'touchstart',
+      (evento) => {
+        toqueX = evento.touches[0].clientX;
+        toqueY = evento.touches[0].clientY;
+      },
+      { passive: true }
+    );
+
+    pista.addEventListener(
+      'touchmove',
+      (evento) => {
+        const dx = Math.abs(evento.touches[0].clientX - toqueX);
+        const dy = Math.abs(evento.touches[0].clientY - toqueY);
+        if (dx > 10 && dx > dy * 1.5) assumirControle();
+      },
+      { passive: true }
+    );
+
+    // A seção travada ocupa a viewport inteira, então o cursor está SEMPRE sobre a pista
+    // enquanto a página rola. Trackpad manda ruído de deltaX numa rolagem vertical — e no
+    // fim do gesto manda deltaY 0 — então comparar só `|dx| > |dy|` desligava o trilho
+    // sozinho na primeira descida. Exige um piso e dominância clara: swipe lateral de
+    // verdade passa, ruído de rolagem vertical não.
+    pista.addEventListener(
+      'wheel',
+      (evento) => {
+        const dx = Math.abs(evento.deltaX);
+        if (dx > 12 && dx > Math.abs(evento.deltaY) * 2) assumirControle();
+      },
+      { passive: true }
+    );
+
+    // setas do teclado quando o trilho (ou um card dentro dele) tem foco
+    pista.addEventListener('keydown', (evento) => {
+      if (evento.key !== 'ArrowLeft' && evento.key !== 'ArrowRight') return;
+      evento.preventDefault();
+      assumirControle();
+      pista.scrollBy({
+        left: (evento.key === 'ArrowRight' ? 1 : -1) * passo(),
+        behavior: reduzido.matches ? 'auto' : 'smooth',
+      });
+    });
+
+    // arrasto com mouse (no toque o navegador já faz o swipe)
+    let inicioX = 0;
+    let inicioScroll = 0;
+    let arrastando = false;
+    let arrastou = false;
+
+    pista.addEventListener('pointerdown', (evento) => {
+      if (evento.pointerType !== 'mouse' || evento.button !== 0) return;
+      arrastando = true;
+      arrastou = false;
+      inicioX = evento.clientX;
+      inicioScroll = pista.scrollLeft;
+      pista.classList.add('arrastando');
+    });
+
+    pista.addEventListener('pointermove', (evento) => {
+      if (!arrastando) return;
+      const dx = evento.clientX - inicioX;
+      // clique não é arrasto: o trilho só passa pras mãos do usuário depois de um
+      // deslocamento real, senão clicar num card já desligava o avanço por scroll
+      if (!arrastou) {
+        if (Math.abs(dx) <= 6) return;
+        arrastou = true;
+        assumirControle();
+        pista.setPointerCapture(evento.pointerId);
+      }
+      pista.scrollLeft = inicioScroll - dx;
+    });
+
+    const largar = () => {
+      if (!arrastando) return;
+      arrastando = false;
+      pista.classList.remove('arrastando');
+    };
+
+    pista.addEventListener('pointerup', largar);
+    pista.addEventListener('pointercancel', largar);
+
+    // arrastar não pode virar clique no card
+    pista.addEventListener(
+      'click',
+      (evento) => {
+        if (!arrastou) return;
+        evento.preventDefault();
+        evento.stopPropagation();
+        arrastou = false;
+      },
+      true
+    );
+
+    // revelação em stagger: uma vez só, não refaz a cada passagem
+    if (reduzido.matches) {
+      trilho.classList.add('visivel');
+    } else {
+      const io = new IntersectionObserver(
+        (entradas) => {
+          for (const entrada of entradas) {
+            if (!entrada.isIntersecting) continue;
+            trilho.classList.add('visivel');
+            io.disconnect();
+          }
+        },
+        { threshold: 0.15 }
+      );
+      io.observe(pista);
+    }
+  }
+</script>

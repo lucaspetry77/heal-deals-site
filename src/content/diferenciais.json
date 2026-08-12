@@ -1,0 +1,22 @@
+[
+  {
+    "id": "curadoria-exclusiva",
+    "titulo": "Curadoria exclusiva",
+    "texto": "Só vendemos relógios que nós mesmos compraríamos."
+  },
+  {
+    "id": "revisao-antes-da-venda",
+    "titulo": "Revisão antes da venda",
+    "texto": "Toda peça passa por revisão completa com relojoeiro parceiro antes de entrar na coleção."
+  },
+  {
+    "id": "relatorio-de-condicao",
+    "titulo": "Relatório de condição",
+    "texto": "Cada peça tem um relatório que aponta também o que não está perfeito."
+  },
+  {
+    "id": "envio-segurado",
+    "titulo": "Envio segurado",
+    "texto": "Enviamos para todo o Brasil com seguro, ou entregamos em mãos em Porto Alegre - RS."
+  }
+]

@@ -446,11 +446,24 @@ const ampliadas = await Promise.all(
     .thumbs-window {
       width: 100%;
       overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      /* a barra de rolagem cortaria a fita de miniaturas ao meio */
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .thumbs-window::-webkit-scrollbar {
+      display: none;
     }
 
     .thumbs-track {
       flex-direction: row;
       transform: none !important;
+    }
+
+    .thumb {
+      scroll-snap-align: start;
     }
 
     .thumb-nav {
@@ -461,8 +474,12 @@ const ampliadas = await Promise.all(
       order: 1;
     }
 
+    /* No toque não existe hover: as setas ficam sempre visíveis e ganham o
+       tamanho mínimo de alvo (2.6rem dava ~42px). */
     .stage-arrow {
       opacity: 1;
+      width: 2.9rem;
+      height: 2.9rem;
     }
 
     .stage-hint {
@@ -594,13 +611,17 @@ const ampliadas = await Promise.all(
     let indice = 0;
     let zoom = 1;
     let ultimoFoco: HTMLElement | null = null;
+    // No toque não há cursor pra "explorar" a foto ampliada nem roda do mouse:
+    // as dicas e o gesto de navegar mudam de acordo.
+    const toque = matchMedia('(hover: none)').matches;
+    const DICA = toque ? 'Toque na imagem para dar zoom · arraste para navegar' : 'Clique na imagem para dar zoom';
 
     function zerarZoom() {
       zoom = 1;
       lbStage.classList.remove('zoomed');
       lbImg.style.transformOrigin = 'center center';
       lbImg.style.transform = 'scale(1)';
-      if (lbHint) lbHint.textContent = 'Clique na imagem para dar zoom';
+      if (lbHint) lbHint.textContent = DICA;
     }
 
     function mostrar(n: number) {
@@ -615,26 +636,63 @@ const ampliadas = await Promise.all(
       ultimoFoco = document.activeElement as HTMLElement;
       mostrar(n);
       lightbox.hidden = false;
+      // no iOS `overflow` só no body não segura a página atrás do diálogo
+      document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
       fechar.focus();
     }
 
     function fecharLightbox() {
       lightbox.hidden = true;
+      document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
       zerarZoom();
       ultimoFoco?.focus();
     }
 
-    function definirOrigem(e: MouseEvent) {
+    function definirOrigem(e: { clientX: number; clientY: number }) {
       const r = lbImg.getBoundingClientRect();
       const x = ((e.clientX - r.left) / r.width) * 100;
       const y = ((e.clientY - r.top) / r.height) * 100;
       lbImg.style.transformOrigin = `${Math.max(0, Math.min(100, x))}% ${Math.max(0, Math.min(100, y))}%`;
     }
 
+    // Arrastar de lado no palco troca a foto (no telefone é o gesto esperado);
+    // o toque simples continua abrindo o lightbox.
+    let sx = 0;
+    let sy = 0;
+    let arrastouPalco = false;
+
+    stage.addEventListener(
+      'touchstart',
+      (e) => {
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        arrastouPalco = false;
+      },
+      { passive: true }
+    );
+
+    stage.addEventListener(
+      'touchend',
+      (e) => {
+        if (imgs.length < 2) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        arrastouPalco = true;
+        irPara(dx < 0 ? atual + 1 : atual - 1);
+      },
+      { passive: true }
+    );
+
     stage.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('.stage-arrow')) return;
+      // o clique sintético que vem depois do swipe não pode abrir o lightbox
+      if (arrastouPalco) {
+        arrastouPalco = false;
+        return;
+      }
       abrir(atual);
     });
 
@@ -649,7 +707,10 @@ const ampliadas = await Promise.all(
         zoom = 2.6;
         lbStage.classList.add('zoomed');
         lbImg.style.transform = `scale(${zoom})`;
-        if (lbHint) lbHint.textContent = 'Mova o cursor para explorar · clique para reduzir';
+        if (lbHint)
+          lbHint.textContent = toque
+            ? 'Arraste para explorar · toque para reduzir'
+            : 'Mova o cursor para explorar · clique para reduzir';
       } else {
         zerarZoom();
       }
@@ -657,6 +718,43 @@ const ampliadas = await Promise.all(
     lbStage.addEventListener('mousemove', (e) => {
       if (zoom > 1) definirOrigem(e);
     });
+
+    // ---------- gestos de toque no lightbox ----------
+    // Ampliada, a foto se explora arrastando (não há cursor pra seguir);
+    // no tamanho normal, o mesmo arrasto horizontal troca de foto.
+    let tx = 0;
+    let ty = 0;
+
+    lbStage.addEventListener(
+      'touchstart',
+      (e) => {
+        tx = e.touches[0].clientX;
+        ty = e.touches[0].clientY;
+      },
+      { passive: true }
+    );
+
+    lbStage.addEventListener(
+      'touchmove',
+      (e) => {
+        if (zoom > 1 && e.touches.length === 1) definirOrigem(e.touches[0]);
+      },
+      { passive: true }
+    );
+
+    lbStage.addEventListener(
+      'touchend',
+      (e) => {
+        if (zoom > 1 || fotos.length < 2) return;
+        const dx = e.changedTouches[0].clientX - tx;
+        const dy = e.changedTouches[0].clientY - ty;
+        if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        // o arrasto navegou: não pode virar também o clique que dá zoom
+        e.preventDefault();
+        mostrar(dx < 0 ? indice + 1 : indice - 1);
+      },
+      { passive: false }
+    );
     lbStage.addEventListener(
       'wheel',
       (e) => {
