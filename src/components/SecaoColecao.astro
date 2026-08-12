@@ -1,0 +1,49 @@
+---
+import { getCollection } from 'astro:content';
+import TrilhoPecas from './TrilhoPecas.astro';
+
+// Seção 3 da home: a vitrine. Um trilho horizontal com peças disponíveis, levando
+// direto pra página de cada uma. Fundo próprio, entre os dois blocos de --wash que a
+// cercam (identidade acima, por-que-heal abaixo).
+//
+// A seleção sai da collection: peças disponíveis que NÃO estão na hero (`excluir`),
+// pra home nunca mostrar a mesma peça duas vezes. Ordem = ordem da collection; quando
+// existir um critério de vitrine (mais procuradas, chegadas recentes), é aqui que entra.
+interface Props {
+  /** ids das peças já exibidas na hero. */
+  excluir?: string[];
+  quantidade?: number;
+}
+
+const { excluir = [], quantidade = 6 } = Astro.props;
+
+const disponiveis = await getCollection('relogios', ({ data }) => data.status === 'disponivel');
+const naHero = new Set(excluir);
+const foraDaHero = disponiveis.filter((peca) => !naHero.has(peca.id));
+
+// Se a curadoria encolher e não sobrarem peças suficientes fora da hero, completa com
+// as da hero em vez de encurtar o trilho — repetir é melhor que uma vitrine capenga.
+const selecionadas = [...foraDaHero, ...disponiveis.filter((peca) => naHero.has(peca.id))].slice(
+  0,
+  quantidade
+);
+---
+
+<section class="colecao">
+  <div class="container">
+    <TrilhoPecas
+      pecas={selecionadas}
+      titulo="Escolha seu próximo (ou primeiro) vintage"
+      subtitulo="Veja as peças favoritas dos nossos clientes hoje."
+    />
+  </div>
+</section>
+
+<style>
+  .colecao {
+    /* cinza pedido pelo dono — mais frio e um pouco mais claro que o --wash das seções
+       vizinhas, o suficiente pra vitrine se destacar sem virar um bloco branco */
+    background: #f8f8f8;
+    padding-block: clamp(4rem, 12vh, 8rem);
+  }
+</style>

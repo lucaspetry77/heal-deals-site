@@ -32,13 +32,25 @@ html {
   scroll-behavior: smooth;
 }
 
+/* No mobile o header das páginas claras gruda no topo (é o acesso ao menu). Sem isto,
+   âncoras como `#especificacoes` param embaixo dele. */
+@media (max-width: 900px) {
+  html {
+    scroll-padding-top: 5.5rem;
+  }
+}
+
 body {
   background: var(--white);
   color: var(--ink);
   font-family: var(--sans);
   font-weight: 300;
   -webkit-font-smoothing: antialiased;
+  /* `clip` e não `hidden`: hidden faria do body um contêiner de scroll e quebraria
+     todo `position: sticky` da página (é o que trava a seção da coleção). Clipa igual,
+     sem scrollport. Safari < 16 não conhece `clip` e cai no `hidden` da linha acima. */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 ::selection {

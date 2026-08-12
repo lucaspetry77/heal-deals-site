@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { formatarPreco } from '../lib/format';
 
@@ -7,12 +7,30 @@ interface Props {
   peca: CollectionEntry<'relogios'>;
   /** No hover, revela a segunda foto da peça (usado na régua de recomendados). */
   trocaNoHover?: boolean;
+  /** O preço não aparece em toda listagem (no trilho da home, por exemplo, ele fica só na peça). */
+  comPreco?: boolean;
+  /**
+   * Quanto o card ocupa da viewport em cada listagem — o card não tem como saber.
+   * O padrão vale pra grade de 3 colunas; o trilho da home passa o seu, porque lá a
+   * peça é muito maior e com o padrão o navegador escolheria uma imagem pequena demais.
+   */
+  sizes?: string;
 }
 
-const { peca, trocaNoHover = false } = Astro.props;
+const {
+  peca,
+  trocaNoHover = false,
+  comPreco = true,
+  sizes = '(max-width: 720px) 100vw, 33vw',
+} = Astro.props;
 const { nome, ano, preco, status, fotos } = peca.data;
 const vendido = status === 'vendido';
 const fotoHover = trocaNoHover && fotos.length > 1 ? fotos[1] : null;
+
+// A foto de hover fica em `data-hover-src` e só vira `src` no primeiro hover/foco
+// (script no fim do arquivo). Com `loading="lazy"` ela baixaria junto com a listagem
+// inteira ao entrar na viewport — o dobro de imagens por uma troca que talvez nem aconteça.
+const imgHover = fotoHover ? await getImage({ src: fotoHover, width: 900, format: 'webp' }) : null;
 ---
 
 <a class="peca-card" class:list={{ vendido }} href={`/relogios/${peca.id}/`}>
@@ -22,26 +40,18 @@ const fotoHover = trocaNoHover && fotos.length > 1 ? fotos[1] : null;
       src={fotos[0]}
       alt={`${nome} — ${ano}`}
       widths={[480, 800, 1200]}
-      sizes="(max-width: 720px) 100vw, 33vw"
+      sizes={sizes}
     />
     {
-      fotoHover && (
-        <Image
-          class="hover"
-          src={fotoHover}
-          alt=""
-          aria-hidden="true"
-          widths={[480, 800, 1200]}
-          sizes="(max-width: 720px) 100vw, 33vw"
-          loading="lazy"
-        />
+      imgHover && (
+        <img class="hover" alt="" aria-hidden="true" decoding="async" data-hover-src={imgHover.src} />
       )
     }
     {vendido && <span class="badge label">Vendido</span>}
   </div>
   <h3 class="nome">{nome}</h3>
   <span class="ano">{ano}</span>
-  <span class="preco">{preco !== null ? formatarPreco(preco) : '[preço pendente]'}</span>
+  {comPreco && <span class="preco">{preco !== null ? formatarPreco(preco) : '[preço pendente]'}</span>}
 </a>
 
 <style>
@@ -51,10 +61,12 @@ const fotoHover = trocaNoHover && fotos.length > 1 ? fotos[1] : null;
     text-decoration: none;
   }
 
+  /* `--peca-aspecto` deixa a listagem escolher o enquadramento (o trilho da home usa 1/1,
+     que é o formato nativo das fotos de catálogo e não corta o relógio). */
   .foto {
     position: relative;
     overflow: hidden;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: var(--peca-aspecto, 4 / 3);
     background: rgba(16, 16, 16, 0.04);
   }
 
@@ -133,5 +145,31 @@ const fotoHover = trocaNoHover && fotos.length > 1 ? fotos[1] : null;
     .foto :global(img) {
       transition: none;
     }
+
+    /* sem crossfade: a capa é a única foto do card */
+    .peca-card:hover .foto :global(.hover) {
+      opacity: 0;
+    }
   }
 </style>
+
+<script>
+  // Troca de foto no hover: baixa a segunda imagem só quando o card é apontado ou
+  // recebe foco. Sob prefers-reduced-motion não há troca, então nem carrega.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const img of document.querySelectorAll<HTMLImageElement>('img[data-hover-src]')) {
+      const card = img.closest('.peca-card');
+      if (!card) continue;
+
+      const carregar = () => {
+        const src = img.dataset.hoverSrc;
+        if (!src) return;
+        img.src = src;
+        delete img.dataset.hoverSrc;
+      };
+
+      card.addEventListener('pointerenter', carregar);
+      card.addEventListener('focusin', carregar);
+    }
+  }
+</script>

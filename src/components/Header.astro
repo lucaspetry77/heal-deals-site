@@ -5,11 +5,15 @@ import logoBranca from '../assets/logos/logo-heal-branca.png';
 import logoPreta from '../assets/logos/logo-heal-preta.png';
 import { slugificar } from '../lib/slug';
 import Busca from './Busca.astro';
+import CTAWhatsApp from './CTAWhatsApp.astro';
 
 // Header único do site: mesmo desenho em todas as páginas — linha única, lockup
 // (logo + subtítulo) à esquerda e navegação à direita, com respiro das bordas.
 // Só o tema muda: `solido` nas páginas claras (com linha de baixo) e `sobreposto`
 // na home, flutuando sobre a hero em cores invertidas.
+//
+// No mobile a navegação inteira (marcas, links e busca) vira um menu hamburguer
+// em tela cheia — a linha única não cabe em tela de telefone.
 interface Props {
   variante?: 'sobreposto' | 'solido';
 }
@@ -21,12 +25,16 @@ const pecas = await getCollection('relogios');
 const marcas = [...new Set(pecas.map((p) => p.data.marca))].sort();
 ---
 
-<header class:list={['site-header', variante]}>
+<header class:list={['site-header', variante]} data-header>
   <div class="header-in">
     <a class="logo-lockup" href="/" aria-label="HEAL — página inicial">
+      {/* As duas logos vão no HTML e o CSS escolhe: o tema do header muda com a
+          página E com o menu aberto (painel escuro), e trocar `src` em runtime
+          daria um flash de imagem não carregada. */}
+      <Image class="logo logo-clara" src={logoPreta} alt="HEAL" width={112} densities={[1, 2, 3]} />
       <Image
-        class="logo"
-        src={sobreposto ? logoBranca : logoPreta}
+        class="logo logo-escura"
+        src={logoBranca}
         alt="HEAL"
         width={112}
         densities={[1, 2, 3]}
@@ -56,10 +64,56 @@ const marcas = [...new Set(pecas.map((p) => p.data.marca))].sort();
       </div>
       <a class="nav-item" href="/sobre-nos/">Sobre nós</a>
       <a class="nav-item" href="/como-funciona/">Como funciona</a>
-      <Busca variante={sobreposto ? 'hero' : 'claro'} />
+      <Busca variante={sobreposto ? 'hero' : 'claro'} id="busca-nav" />
     </nav>
+
+    {/* Só existe no mobile — o CSS esconde acima do breakpoint. */}
+    <button
+      class="menu-btn"
+      type="button"
+      data-menu-btn
+      aria-controls="menu-mobile"
+      aria-expanded="false"
+      aria-label="Abrir menu"
+    >
+      <span class="barras" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
   </div>
 </header>
+
+<div class="menu-mobile" id="menu-mobile" data-menu inert>
+  <nav class="menu-in" aria-label="Navegação do menu">
+    <Busca variante="painel" id="busca-menu" />
+
+    <ul class="menu-links">
+      <li class="menu-grupo" data-grupo>
+        <button class="menu-link menu-toggle" type="button" data-grupo-btn aria-expanded="false">
+          Marcas
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+            ><path d="M3 6l5 5 5-5"></path></svg
+          >
+        </button>
+        <ul class="submenu" data-submenu inert>
+          <li><a href="/marcas/">Ver todas as marcas</a></li>
+          {
+            marcas.map((marca) => (
+              <li>
+                <a href={`/marcas/${slugificar(marca)}/`}>{marca}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </li>
+      <li><a class="menu-link" href="/relogios/">Todas as peças</a></li>
+      <li><a class="menu-link" href="/sobre-nos/">Sobre nós</a></li>
+      <li><a class="menu-link" href="/como-funciona/">Como funciona</a></li>
+    </ul>
+
+    <div class="menu-cta">
+      <CTAWhatsApp texto="Fale com a gente" icone="whatsapp" sobreEscuro bloco />
+    </div>
+  </nav>
+</div>
 
 <style>
   /* Um só desenho, dois temas: as variantes trocam apenas estas variáveis.
@@ -71,11 +125,6 @@ const marcas = [...new Set(pecas.map((p) => p.data.marca))].sort();
     --hd-line: var(--line-ink);
     --hd-menu-bg: rgba(250, 250, 248, 0.88);
     --hd-menu-hover: rgba(16, 16, 16, 0.05);
-    /* Largura da CAIXA da logo. O PNG preto tem ~14.9% de margem transparente à
-       esquerda e ~13.5% à direita; o branco não tem nenhuma. Por isso a caixa da
-       branca é menor (71.6%) — assim o desenho sai do mesmo tamanho nas duas. */
-    --logo-w: clamp(3.8rem, 6vw, 4.8rem);
-    --logo-bleed: -0.149;
     padding-inline: var(--page-gutter);
     position: relative;
     z-index: 30;
@@ -92,8 +141,6 @@ const marcas = [...new Set(pecas.map((p) => p.data.marca))].sort();
     --hd-line: var(--line);
     --hd-menu-bg: rgba(14, 14, 14, 0.72);
     --hd-menu-hover: rgba(250, 250, 248, 0.07);
-    --logo-w: calc(clamp(3.8rem, 6vw, 4.8rem) * 0.716);
-    --logo-bleed: 0;
     position: absolute;
     top: 0;
     left: 0;
@@ -120,16 +167,40 @@ const marcas = [...new Set(pecas.map((p) => p.data.marca))].sort();
   }
 
   /* Puxamos o desenho pra fora da margem transparente pro "H" cair exatamente na
-     borda da grade — é ele, e não a caixa da imagem, que o conteúdo das páginas segue. */
+     borda da grade — é ele, e não a caixa da imagem, que o conteúdo das páginas segue.
+     Cada arquivo tem a sua margem, então a geometria vive na classe da imagem:
+     o PNG preto tem ~14,9% de transparência à esquerda; o branco é cropado (por isso
+     a caixa dele é 71,6% da outra, pro desenho sair do mesmo tamanho nos dois). */
   .logo {
     display: block;
-    width: var(--logo-w);
+    width: var(--lw);
     height: auto;
-    margin-left: calc(var(--logo-w) * var(--logo-bleed));
+    margin-left: calc(var(--lw) * var(--bleed));
   }
-  .sobreposto .logo {
+
+  .logo-clara {
+    --lw: clamp(3.8rem, 6vw, 4.8rem);
+    --bleed: -0.149;
+  }
+
+  .logo-escura {
+    --lw: calc(clamp(3.8rem, 6vw, 4.8rem) * 0.716);
+    --bleed: 0;
     filter: drop-shadow(0 2px 10px rgba(10, 10, 10, 0.4));
   }
+
+  /* Qual das duas aparece: a escura no tema sobreposto e sempre que o menu está
+     aberto (o painel do menu é escuro, em qualquer página). */
+  .solido .logo-escura,
+  .sobreposto .logo-clara,
+  .site-header.menu-aberto .logo-clara {
+    display: none;
+  }
+
+  .site-header.menu-aberto .logo-escura {
+    display: block;
+  }
+
   .lockup-divider {
     width: 1px;
     align-self: stretch;
@@ -260,30 +331,292 @@ const marcas = [...new Set(pecas.map((p) => p.data.marca))].sort();
     margin-bottom: 0.3rem;
   }
 
+  /* ---------- hamburguer ---------- */
+  /* Fora do mobile o botão não existe; dentro dele, é ele quem carrega a navegação. */
+  .menu-btn {
+    display: none;
+    /* alvo de toque confortável, com o traço óptico menor que a área clicável */
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.7rem;
+    place-items: center;
+    color: var(--hd-fg);
+  }
+
+  .barras {
+    display: block;
+    position: relative;
+    width: 1.35rem;
+    height: 0.75rem;
+  }
+
+  .barras i {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 0.2s ease;
+  }
+
+  .barras i:nth-child(1) {
+    top: 0;
+  }
+  .barras i:nth-child(2) {
+    top: 50%;
+  }
+  .barras i:nth-child(3) {
+    top: 100%;
+  }
+
+  /* vira X */
+  .menu-aberto .barras i:nth-child(1) {
+    transform: translateY(0.375rem) rotate(45deg);
+  }
+  .menu-aberto .barras i:nth-child(2) {
+    opacity: 0;
+  }
+  .menu-aberto .barras i:nth-child(3) {
+    transform: translateY(-0.375rem) rotate(-45deg);
+  }
+
+  /* ---------- painel do menu ---------- */
+  /* Tela cheia em --ink, como o footer: funciona igual sobre a hero escura e sobre
+     as páginas claras, sem precisar de um segundo tema. Fica ABAIXO do header no
+     z-index — o lockup e o botão de fechar continuam por cima. */
+  .menu-mobile {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    background: var(--ink);
+    color: var(--white);
+    /* o topo abre espaço pra faixa do header, medida em runtime */
+    padding: calc(var(--altura-header, 5rem) + 1.6rem) var(--page-gutter)
+      calc(2rem + env(safe-area-inset-bottom));
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.35s ease,
+      visibility 0.35s;
+  }
+
+  .menu-mobile[inert] {
+    /* redundante com `visibility`, mas garante que nada dentro receba toque */
+    pointer-events: none;
+  }
+
+  .menu-mobile.aberto {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .menu-in {
+    /* estica pra altura do painel: é o que deixa o CTA descer pro rodapé do menu
+       quando a lista é curta, sem travá-lo lá se o acordeão de marcas abrir */
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2.2rem;
+    width: 100%;
+    max-width: var(--page-max);
+    margin-inline: auto;
+  }
+
+  .menu-links {
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .menu-links > li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Os itens entram escalonados quando o painel abre — o suficiente pra leitura
+     acompanhar de cima pra baixo, sem virar animação de entrada longa. */
+  .menu-links > li {
+    opacity: 0;
+    transform: translateY(0.6rem);
+    transition:
+      opacity 0.4s ease,
+      transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .aberto .menu-links > li {
+    opacity: 1;
+    transform: none;
+  }
+
+  .aberto .menu-links > li:nth-child(1) {
+    transition-delay: 60ms;
+  }
+  .aberto .menu-links > li:nth-child(2) {
+    transition-delay: 110ms;
+  }
+  .aberto .menu-links > li:nth-child(3) {
+    transition-delay: 160ms;
+  }
+  .aberto .menu-links > li:nth-child(4) {
+    transition-delay: 210ms;
+  }
+
+  .menu-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: 1.05rem 0;
+    font-family: var(--display);
+    font-weight: 500;
+    font-stretch: 106%;
+    font-size: 1.1rem;
+    letter-spacing: 0.01em;
+    color: var(--white);
+    text-decoration: none;
+    text-align: left;
+  }
+
+  .menu-toggle svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    flex: none;
+    color: var(--white-dim);
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .menu-grupo.aberto .menu-toggle svg {
+    transform: rotate(180deg);
+  }
+
+  /* Acordeão das marcas: fecha em altura 0 pra lista não empurrar o resto do menu. */
+  .submenu {
+    list-style: none;
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .menu-grupo.aberto .submenu {
+    grid-template-rows: 1fr;
+  }
+
+  .submenu > li {
+    /* o filho do grid de 0fr precisa de overflow escondido pra colapsar de fato */
+    overflow: hidden;
+  }
+
+  .submenu a {
+    display: block;
+    padding: 0.62rem 0;
+    padding-left: 1rem;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--white-dim);
+    text-decoration: none;
+  }
+
+  .submenu > li:last-child a {
+    padding-bottom: 1.1rem;
+  }
+
+  .menu-cta {
+    margin-top: auto;
+    padding-top: 1rem;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .nav-item::after,
-    .dropdown {
+    .dropdown,
+    .barras i,
+    .site-header,
+    .menu-mobile,
+    .menu-links > li,
+    .menu-toggle svg,
+    .submenu {
       transition-duration: 0.01ms;
     }
   }
 
-  @media (max-width: 860px) {
+  @media (max-width: 900px) {
+    /* A linha única de navegação não cabe: some inteira e o hamburguer assume. */
+    .navbar {
+      display: none;
+    }
+
+    .menu-btn {
+      display: grid;
+    }
+
     .header-in {
       gap: 1rem;
     }
-    .navbar {
-      gap: 1.2rem;
-    }
+
     .lockup-divider,
     .tagline {
+      display: none;
+    }
+
+    .site-header {
+      /* acompanha o fade do painel na troca de tema do header (regra abaixo) */
+      transition: background 0.35s ease;
+    }
+
+    /* Nas páginas claras o header gruda no topo: sem isso, o único acesso ao menu
+       ficaria no topo do documento e a navegação sumiria depois da primeira rolada.
+       Na home ele continua sobreposto à hero (some junto com ela, como no desenho). */
+    .site-header.solido {
+      position: sticky;
+      top: 0;
+      background: var(--white);
+    }
+
+    /* Com o menu aberto o header vira a barra do painel: por cima dele (o painel
+       é z-index 25) e em cores invertidas, pra ler sobre o --ink do painel.
+       O fundo em --ink é o que impede a lista do menu de rolar por baixo da logo
+       quando o acordeão de marcas abre e o painel passa a ter rolagem própria. */
+    .site-header.menu-aberto {
+      z-index: 60;
+      --hd-fg: var(--white);
+      --hd-fg-dim: var(--white-dim);
+      --hd-line: var(--line);
+      background: var(--ink);
+      border-bottom-color: transparent;
+    }
+
+    /* Só o sobreposto precisa virar `fixed`: ele é `absolute` no topo do documento
+       e ficaria fora da viewport se o menu abrisse com a página rolada. Como já
+       está fora do fluxo, a troca não desloca nada. O `solido` fica no sticky —
+       tirá-lo do fluxo daria um salto visível enquanto o painel ainda abre. */
+    .site-header.sobreposto.menu-aberto {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+    }
+  }
+
+  /* Acima do breakpoint o painel nunca aparece, nem por engano de estado. */
+  @media (min-width: 901px) {
+    .menu-mobile {
       display: none;
     }
   }
 </style>
 
 <script>
-  // dropdown Marcas — a busca tem comportamento próprio em Busca.astro
-  const header = document.querySelector('.site-header');
+  // dropdown Marcas (desktop) — a busca tem comportamento próprio em Busca.astro
+  const header = document.querySelector<HTMLElement>('[data-header]');
   if (header) {
     const menu = header.querySelector('.menu-marcas')!;
     const btn = header.querySelector('.marcas-btn')!;
@@ -298,6 +631,95 @@ const marcas = [...new Set(pecas.map((p) => p.data.marca))].sort();
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') menu.classList.remove('open');
+    });
+  }
+
+  // ---------- menu hamburguer (mobile) ----------
+  const painel = document.querySelector<HTMLElement>('[data-menu]');
+  const botaoMenu = document.querySelector<HTMLButtonElement>('[data-menu-btn]');
+
+  if (header && painel && botaoMenu) {
+    let aberto = false;
+
+    // O painel começa logo abaixo da faixa do header; a altura dela muda com o
+    // clamp da logo, então é medida em vez de chutada.
+    const medirHeader = () =>
+      painel.style.setProperty('--altura-header', `${header.offsetHeight}px`);
+
+    // `offsetParent` corta o que está em `display: none` (painel de resultados da
+    // busca fechado); `[inert]` corta o acordeão de marcas colapsado, que continua
+    // no layout mas não pode receber foco — chamar `.focus()` nele travaria o Tab.
+    const focaveis = () =>
+      Array.from(
+        painel.querySelectorAll<HTMLElement>('a[href], button, input:not([type="hidden"])')
+      ).filter((el) => el.offsetParent !== null && !el.closest('[inert]'));
+
+    function abrirMenu() {
+      aberto = true;
+      medirHeader();
+      painel.removeAttribute('inert');
+      painel.classList.add('aberto');
+      header!.classList.add('menu-aberto');
+      botaoMenu!.setAttribute('aria-expanded', 'true');
+      botaoMenu!.setAttribute('aria-label', 'Fechar menu');
+      // trava a página atrás do painel (o painel rola por conta própria)
+      document.documentElement.style.overflow = 'hidden';
+    }
+
+    function fecharMenu(devolverFoco = true) {
+      aberto = false;
+      painel!.classList.remove('aberto');
+      painel!.setAttribute('inert', '');
+      header!.classList.remove('menu-aberto');
+      botaoMenu!.setAttribute('aria-expanded', 'false');
+      botaoMenu!.setAttribute('aria-label', 'Abrir menu');
+      document.documentElement.style.overflow = '';
+      if (devolverFoco) botaoMenu!.focus();
+    }
+
+    botaoMenu.addEventListener('click', () => (aberto ? fecharMenu() : abrirMenu()));
+
+    // navegar pra outra página fecha o menu (e destrava a rolagem antes de sair)
+    painel.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a[href]')) fecharMenu(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!aberto) return;
+
+      if (e.key === 'Escape') return fecharMenu();
+
+      // foco preso entre o botão do header e o conteúdo do painel
+      if (e.key === 'Tab') {
+        const ciclo = [botaoMenu, ...focaveis()];
+        const pos = ciclo.indexOf(document.activeElement as HTMLElement);
+        if (pos === -1) return;
+        e.preventDefault();
+        ciclo[(pos + (e.shiftKey ? -1 : 1) + ciclo.length) % ciclo.length].focus();
+      }
+    });
+
+    // Girar o aparelho pro paisagem pode passar do breakpoint: aí o painel some
+    // pelo CSS e a página ficaria travada sem nada visível segurando o scroll.
+    const largura = matchMedia('(max-width: 900px)');
+    largura.addEventListener('change', (e) => {
+      if (!e.matches && aberto) fecharMenu(false);
+    });
+
+    addEventListener('resize', () => {
+      if (aberto) medirHeader();
+    });
+
+    // acordeão das marcas dentro do painel
+    const grupo = painel.querySelector<HTMLElement>('[data-grupo]');
+    const grupoBtn = painel.querySelector<HTMLButtonElement>('[data-grupo-btn]');
+    const submenu = painel.querySelector<HTMLElement>('[data-submenu]');
+    grupoBtn?.addEventListener('click', () => {
+      const abertoAgora = grupo!.classList.toggle('aberto');
+      grupoBtn.setAttribute('aria-expanded', String(abertoAgora));
+      // colapsado ele só encolhe em altura: `inert` é o que o tira do Tab e do leitor
+      if (abertoAgora) submenu?.removeAttribute('inert');
+      else submenu?.setAttribute('inert', '');
     });
   }
 </script>

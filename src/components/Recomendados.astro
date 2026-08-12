@@ -26,7 +26,13 @@ const recomendadas = outras.sort((a, b) => peso(a) - peso(b)).slice(0, quantidad
         <div class="grade">
           {recomendadas.map((peca) => (
             <div class="reveal">
-              <PecaCard peca={peca} trocaNoHover />
+              {/* abaixo de 900 a linha vira régua deslizante e o card ocupa ~42vw —
+                  com o `sizes` padrão o telefone baixaria uma foto 2x maior à toa */}
+              <PecaCard
+                peca={peca}
+                trocaNoHover
+                sizes="(max-width: 900px) 45vw, 20vw"
+              />
             </div>
           ))}
         </div>
@@ -60,6 +66,14 @@ const recomendadas = outras.sort((a, b) => peso(a) - peso(b)).slice(0, quantidad
       margin-inline: calc(-1 * var(--page-gutter));
       padding-inline: var(--page-gutter);
       padding-bottom: 0.5rem;
+      overscroll-behavior-x: contain;
+      /* mesma régua do trilho da home: sem barra de rolagem cortando os cards */
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .grade::-webkit-scrollbar {
+      display: none;
     }
 
     .grade > * {

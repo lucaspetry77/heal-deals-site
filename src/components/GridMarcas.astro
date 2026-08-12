@@ -1,10 +1,10 @@
 ---
-import LogoMarca from './LogoMarca.astro';
+import NomeMarca from './NomeMarca.astro';
 
-// Grade de logotipos das marcas da curadoria. Cada logo é um link para /marcas/[marca].
-// A lista chega pronta da seção (derivada da collection) — nenhuma marca é cadastrada aqui.
-// Marca sem SVG em src/assets/marcas cai no wordmark tipográfico do LogoMarca, e marca
-// cuja rota /marcas/[slug] ainda não exista continua sendo só um link: nada quebra o build.
+// Grade das marcas da curadoria — só os NOMES, nunca os logotipos (ver NomeMarca).
+// Cada nome é um link para /marcas/[marca]. A lista chega pronta da seção (derivada da
+// collection) — nenhuma marca é cadastrada aqui, e marca cuja rota /marcas/[slug] ainda
+// não exista continua sendo só um link: nada quebra o build.
 interface Props {
   marcas: { nome: string; slug: string }[];
   /** Linha de apresentação acima da grade. */
@@ -22,8 +22,7 @@ const { marcas, linha = 'Escolhemos trabalhar só com as melhores marcas.' } = A
       marcas.map((marca) => (
         <li>
           <a href={`/marcas/${marca.slug}/`}>
-            <LogoMarca marca={marca.slug} nome={marca.nome} altura="clamp(2.8rem, 5vw, 4rem)" />
-            <span class="sr-only">{marca.nome}</span>
+            <NomeMarca nome={marca.nome} tamanho="clamp(0.95rem, 1.6vw, 1.25rem)" />
           </a>
         </li>
       ))
@@ -55,32 +54,23 @@ const { marcas, linha = 'Escolhemos trabalhar só com as melhores marcas.' } = A
     gap: clamp(2rem, 5vw, 3.6rem) clamp(1.2rem, 3vw, 2.5rem);
   }
 
-  /* Sem caixa, borda ou card: só o logo respirando, sempre nas cores da marca
-     (as monocromáticas ficam em --ink). O hover é só uma aproximação sutil. */
+  /* Sem caixa, borda ou card: só o nome respirando. Com texto no lugar do logotipo o
+     hover não pode ser escala (borraria a fonte) — é um fio que cresce sob a palavra. */
   .grade a {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 6.5rem;
+    min-height: 4.5rem;
+    padding: 0.6rem 0.4rem;
     color: var(--ink);
     text-decoration: none;
-    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
   .grade a:hover,
   .grade a:focus-visible {
-    transform: scale(1.06);
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    border-bottom-color: var(--ink);
   }
 
   @media (max-width: 980px) {

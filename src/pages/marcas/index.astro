@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
-import LogoMarca from '../../components/LogoMarca.astro';
+import NomeMarca from '../../components/NomeMarca.astro';
 import { contagemPecas, listarMarcas } from '../../lib/marcas';
 
 // Índice de marcas — destino do "Ver todas as marcas" do dropdown da navbar.
@@ -30,14 +30,11 @@ const marcas = listarMarcas(await getCollection('relogios'));
         marcas.map((marca) => (
           <a class="celula" href={`/marcas/${marca.slug}/`}>
             <span class="palco">
-              <LogoMarca marca={marca.slug} nome={marca.nome} altura="2.9rem" />
+              <NomeMarca nome={marca.nome} tamanho="clamp(1.05rem, 1.8vw, 1.35rem)" />
             </span>
-            <span class="meta">
-              <span class="nome">{marca.nome}</span>
-              <span class="conta">
-                {contagemPecas(marca.total)}
-                {marca.disponiveis === 0 && <i> · arquivo</i>}
-              </span>
+            <span class="conta">
+              {contagemPecas(marca.total)}
+              {marca.disponiveis === 0 && <i> · arquivo</i>}
             </span>
           </a>
         ))
@@ -90,8 +87,8 @@ const marcas = listarMarcas(await getCollection('relogios'));
     flex-direction: column;
     justify-content: space-between;
     gap: 1.6rem;
-    min-height: 13.5rem;
-    padding: 1.6rem;
+    min-height: 10.5rem;
+    padding: 1.4rem;
     border-right: 1px solid var(--line-ink);
     border-bottom: 1px solid var(--line-ink);
     color: var(--ink);
@@ -103,35 +100,18 @@ const marcas = listarMarcas(await getCollection('relogios'));
     background: var(--wash);
   }
 
+  /* O nome da marca é o próprio assunto da célula: ocupa o centro e não escala no
+     hover (texto em transform borra) — quem responde ao mouse é o fundo da célula. */
   .palco {
     flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     color: var(--ink);
-    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-
-  .celula:hover .palco {
-    transform: scale(1.04);
-  }
-
-  .meta {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .nome {
-    font-family: var(--display);
-    font-weight: 500;
-    font-size: 0.72rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
   }
 
   .conta {
+    display: block;
     font-size: 0.74rem;
     color: var(--ink-soft);
     white-space: nowrap;
@@ -176,8 +156,8 @@ const marcas = listarMarcas(await getCollection('relogios'));
       grid-template-columns: repeat(2, 1fr);
     }
     .celula {
-      min-height: 11rem;
-      padding: 1.2rem;
+      min-height: 9rem;
+      padding: 1.1rem;
     }
   }
 
@@ -185,15 +165,13 @@ const marcas = listarMarcas(await getCollection('relogios'));
     .lattice {
       grid-template-columns: 1fr;
     }
-    .meta {
-      flex-wrap: wrap;
-      gap: 0.2rem 1rem;
+    .celula {
+      min-height: 9rem;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .celula,
-    .palco,
     .ver-tudo svg {
       transition: none;
     }

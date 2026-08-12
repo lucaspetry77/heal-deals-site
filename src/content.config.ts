@@ -1,5 +1,5 @@
 import { defineCollection, z } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { file, glob } from 'astro/loaders';
 
 // Schema conforme CLAUDE.md. O slug da peça é o nome do arquivo (kebab-case).
 const relogios = defineCollection({
@@ -27,4 +27,16 @@ const relogios = defineCollection({
     }),
 });
 
-export const collections = { relogios };
+// Os motivos da seção "Por que comprar na HEAL" (home e, depois, /como-funciona).
+// Texto operacional que muda com o tempo (prazos, condições de envio): fica em
+// src/content/diferenciais.json pro dono editar sem tocar em componente.
+// A ordem do array é a ordem na tela; `id` é só a chave da entry, não aparece.
+const diferenciais = defineCollection({
+  loader: file('src/content/diferenciais.json'),
+  schema: z.object({
+    titulo: z.string(),
+    texto: z.string(),
+  }),
+});
+
+export const collections = { relogios, diferenciais };

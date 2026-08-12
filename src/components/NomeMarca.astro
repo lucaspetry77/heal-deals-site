@@ -1,0 +1,35 @@
+---
+// Marca citada só pelo NOME, nunca pelo logotipo: não temos autorização de uso das
+// marcas das casas, então em todo o site elas aparecem como texto — wordmark
+// tipográfico nosso, na fonte display, na cor do contexto. Substituiu o antigo
+// `LogoMarca` (que servia os SVGs oficiais) e é o único lugar que desenha nome de
+// marca em escala; ajuste de peso/tracking se faz aqui, não em cada página.
+interface Props {
+  /** Nome da marca como o dono cadastrou na peça (ex: "Baume & Mercier"). */
+  nome: string;
+  /** Corpo do wordmark — cada contexto define o seu. */
+  tamanho?: string;
+}
+
+const { nome, tamanho = '1rem' } = Astro.props;
+---
+
+<span class="nome-marca" style={`--tamanho:${tamanho}`}>{nome}</span>
+
+<style>
+  /* Tracking mais fechado que o `.label` do site: aqui o texto é grande e faz papel
+     de assinatura, não de rótulo — letterspacing largo nesse corpo esfarela a palavra. */
+  .nome-marca {
+    display: block;
+    font-family: var(--display);
+    font-weight: 500;
+    font-stretch: 108%;
+    font-size: var(--tamanho);
+    line-height: 1.05;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    text-wrap: balance;
+    color: inherit;
+  }
+</style>

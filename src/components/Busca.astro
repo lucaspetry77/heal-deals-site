@@ -1,15 +1,28 @@
 ---
 // Busca client-side da lupa da navbar (ver CLAUDE.md): filtra o índice estático
-// gerado em /busca.json por nome, marca, referência e ano. Usada pelas duas
-// navbars — hero (fundo escuro) e páginas internas (fundo claro).
+// gerado em /busca.json por nome, marca, referência e ano. Usada em três lugares —
+// navbar da hero (fundo escuro), navbar das páginas internas (fundo claro) e o menu
+// hamburguer do mobile (`painel`: campo sempre aberto, ocupando a largura toda).
 interface Props {
-  variante?: 'hero' | 'claro';
+  variante?: 'hero' | 'claro' | 'painel';
+  /**
+   * Prefixo dos ids do combobox. A página renderiza mais de uma busca (navbar +
+   * menu mobile), e id repetido quebra o `aria-controls`/`aria-activedescendant`.
+   */
+  id?: string;
 }
 
-const { variante = 'claro' } = Astro.props;
+const { variante = 'claro', id = 'busca' } = Astro.props;
+// No painel o campo nasce aberto: não há lupa pra expandir dentro do menu.
+const fixa = variante === 'painel';
 ---
 
-<div class:list={['busca', variante]} data-busca>
+<div
+  class:list={['busca', variante, { aberta: fixa }]}
+  data-busca
+  data-id={id}
+  data-fixa={fixa ? '' : undefined}
+>
   <div class="busca-box">
     <input
       type="text"
@@ -17,20 +30,26 @@ const { variante = 'claro' } = Astro.props;
       placeholder="Buscar peça, marca, referência..."
       role="combobox"
       aria-expanded="false"
-      aria-controls="busca-resultados"
+      aria-controls={`${id}-resultados`}
       aria-autocomplete="list"
       aria-label="Buscar peça, marca ou referência"
       autocomplete="off"
     />
   </div>
-  <button class="busca-btn" aria-label="Pesquisar" aria-expanded="false">
+  <button class="busca-btn" aria-label="Pesquisar" aria-expanded={fixa ? undefined : 'false'}>
     <svg viewBox="0 0 16 16" fill="none" stroke-width="1.5"
       ><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg
     >
   </button>
 
   <div class="busca-painel" hidden>
-    <ul class="busca-lista" id="busca-resultados" role="listbox" aria-label="Resultados da busca"></ul>
+    <ul
+      class="busca-lista"
+      id={`${id}-resultados`}
+      role="listbox"
+      aria-label="Resultados da busca"
+    >
+    </ul>
     <p class="busca-vazio" hidden>
       Nenhuma peça encontrada. <a href="/relogios/">Ver todas as peças</a>
     </p>
@@ -51,7 +70,8 @@ const { variante = 'claro' } = Astro.props;
     align-items: center;
     position: relative;
   }
-  .busca.hero {
+  .busca.hero,
+  .busca.painel {
     --busca-bg: rgba(14, 14, 14, 0.55);
     --busca-painel-bg: rgba(14, 14, 14, 0.82);
     --busca-linha: var(--line);
@@ -59,6 +79,33 @@ const { variante = 'claro' } = Astro.props;
     --busca-fg-dim: var(--white-dim);
     --busca-placeholder: rgba(250, 250, 248, 0.45);
     --busca-hover: rgba(250, 250, 248, 0.08);
+  }
+
+  /* No menu mobile a busca é um campo comum: largura toda, sempre aberto, e os
+     resultados entram no fluxo logo abaixo em vez de flutuarem sobre a página. */
+  .busca.painel {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .busca.painel .busca-box,
+  .busca.painel.aberta .busca-box {
+    width: 100%;
+    flex: 1;
+  }
+
+  .busca.painel .busca-painel {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 0.9rem;
+    border: none;
+    border-top: 1px solid var(--busca-linha);
+    background: none;
+    backdrop-filter: none;
+    /* o painel é irmão do campo no flexbox — quebra pra linha de baixo */
+    flex-basis: 100%;
   }
 
   /* campo expansível */
@@ -199,6 +246,14 @@ const { variante = 'claro' } = Astro.props;
     color: var(--busca-fg);
   }
 
+  /* O Safari do iPhone dá zoom na página inteira ao focar um campo com fonte
+     menor que 16px — e depois não desfaz. 16px é o piso, não uma escolha de escala. */
+  @media (max-width: 900px) {
+    .busca-input {
+      font-size: 16px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .busca-box,
     .busca-lista :global(.busca-item a) {
@@ -247,6 +302,9 @@ const { variante = 'claro' } = Astro.props;
     const painel = raiz.querySelector('.busca-painel') as HTMLElement;
     const lista = raiz.querySelector('.busca-lista') as HTMLElement;
     const vazio = raiz.querySelector('.busca-vazio') as HTMLElement;
+    // A busca do menu mobile nasce aberta e não se fecha sozinha: quem fecha é o menu.
+    const fixa = raiz.hasAttribute('data-fixa');
+    const idBase = raiz.dataset.id ?? 'busca';
 
     let pecas: Peca[] = [];
     let resultados: Peca[] = [];
@@ -263,6 +321,7 @@ const { variante = 'claro' } = Astro.props;
     }
 
     function fechar() {
+      if (fixa) return esconderPainel();
       raiz.classList.remove('aberta');
       botao.setAttribute('aria-expanded', 'false');
       esconderPainel();
@@ -298,7 +357,7 @@ const { variante = 'claro' } = Astro.props;
         .map((p, i) => {
           // resultado enxuto: foto, nome e ano (vendido continua marcado, ver CLAUDE.md)
           const meta = [p.ano, p.status === 'vendido' ? 'Vendido' : ''].filter(Boolean).join(' · ');
-          return `<li class="busca-item" role="option" aria-selected="false" id="busca-op-${i}">
+          return `<li class="busca-item" role="option" aria-selected="false" id="${idBase}-op-${i}">
             <a href="${escapar(p.url)}">
               <img src="${escapar(p.thumb)}" alt="" width="68" height="52" loading="lazy" />
               <span class="info">
@@ -324,11 +383,13 @@ const { variante = 'claro' } = Astro.props;
         li.setAttribute('aria-selected', String(marcado));
       });
       itens[ativo].scrollIntoView({ block: 'nearest' });
-      input.setAttribute('aria-activedescendant', `busca-op-${ativo}`);
+      input.setAttribute('aria-activedescendant', `${idBase}-op-${ativo}`);
     }
 
     botao.addEventListener('click', (e) => {
       e.stopPropagation();
+      // no painel a lupa é só um atalho pro campo, que já está aberto
+      if (fixa) return input.focus();
       if (raiz.classList.contains('aberta')) fechar();
       else abrir();
     });
@@ -361,10 +422,11 @@ const { variante = 'claro' } = Astro.props;
       if (!raiz.contains(e.target as Node)) fechar();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && raiz.classList.contains('aberta')) {
-        fechar();
-        botao.focus();
-      }
+      if (e.key !== 'Escape' || !raiz.classList.contains('aberta')) return;
+      // no painel, Escape só descarta os resultados — fechar o menu é com o menu
+      if (fixa) return esconderPainel();
+      fechar();
+      botao.focus();
     });
   });
 </script>

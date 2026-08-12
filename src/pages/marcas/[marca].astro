@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
-import LogoMarca from '../../components/LogoMarca.astro';
+import NomeMarca from '../../components/NomeMarca.astro';
 import PecaCard from '../../components/PecaCard.astro';
 import { contagemDisponiveis, contagemPecas, listarMarcas } from '../../lib/marcas';
 
@@ -38,8 +38,7 @@ const ordenadas = [...pecas].sort(
 
   <main class="container">
     <header class="topo">
-      <LogoMarca marca={marca.slug} nome={marca.nome} altura="3.4rem" />
-      <h1 class="label">{marca.nome}</h1>
+      <h1><NomeMarca nome={marca.nome} tamanho="clamp(2rem, 5.5vw, 3.4rem)" /></h1>
       <p class="conta">{contagemPecas(marca.total)} · {contagemDisponiveis(marca.disponiveis)}</p>
     </header>
 
@@ -58,20 +57,19 @@ const ordenadas = [...pecas].sort(
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1.4rem;
+    gap: 0.9rem;
     padding-bottom: clamp(2.4rem, 5vw, 3.4rem);
     margin-bottom: clamp(2.4rem, 5vw, 3.4rem);
     border-bottom: 1px solid var(--line-ink);
     text-align: center;
   }
 
-  /* O nome já aparece na logo; como texto ele vira legenda, não título visual. */
+  /* Sem logotipo da casa (só citamos o nome), o próprio nome é o título da página. */
   h1 {
-    color: var(--ink-dim);
+    color: var(--ink);
   }
 
   .conta {
-    margin-top: -0.7rem;
     font-size: 0.78rem;
     color: var(--ink-soft);
   }

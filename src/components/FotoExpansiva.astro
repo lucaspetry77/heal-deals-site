@@ -57,7 +57,9 @@ const { foto, alt } = Astro.props;
     will-change: transform;
   }
 
-  @media (prefers-reduced-motion: reduce), (scripting: none) {
+  /* No telefone o efeito custa duas telas e meia de rolagem pra entregar uma foto
+     que já cabe inteira na largura — vira só uma foto larga, como no reduced motion. */
+  @media (prefers-reduced-motion: reduce), (scripting: none), (max-width: 767px) {
     .expansiva {
       height: auto;
       margin: 2rem 0;
@@ -86,8 +88,18 @@ const { foto, alt } = Astro.props;
 
   if (secao && figura && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    // mesmo corte do CSS acima: abaixo disto a foto é estática e não há o que calcular
+    const comEfeito = matchMedia('(min-width: 768px)');
 
     const atualizar = () => {
+      if (!comEfeito.matches) {
+        // devolve o controle ao CSS ao encolher a janela (senão fica o último valor)
+        figura.style.removeProperty('--w');
+        figura.style.removeProperty('--h');
+        figura.style.removeProperty('--s');
+        return;
+      }
+
       const trilho = secao.offsetHeight - window.innerHeight;
       if (trilho <= 0) return;
       const p = Math.min(1, Math.max(0, -secao.getBoundingClientRect().top / trilho));

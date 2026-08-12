@@ -65,4 +65,14 @@ const linhas = Object.entries(especificacoes);
     font-size: 0.95rem;
     color: var(--ink-dim);
   }
+
+  /* Em coluna única a chave fica com ~125px: rótulos longos ("Reserva de marcha")
+     quebravam em duas linhas contra um valor curto de uma linha só. */
+  @media (max-width: 640px) {
+    th {
+      width: 44%;
+      padding-right: 1rem;
+      letter-spacing: 0.14em;
+    }
+  }
 </style>

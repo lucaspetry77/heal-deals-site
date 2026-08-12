@@ -1,0 +1,125 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import logoPreta from '../assets/logos/logo-heal-preta.png';
+
+// Seção 4 da home: a resposta à objeção silenciosa mais cara do site — "por que eu
+// mandaria dezenas de milhares de reais pra um desconhecido pela internet?".
+// É informação operacional, não banner: sem ícone, sem card, sem sombra. A hierarquia
+// é só tipográfica, com a linha fina no topo de cada item (mesmo padrão do ComoAdquirir).
+//
+// Os quatro textos NÃO ficam aqui: vêm da collection `diferenciais`
+// (src/content/diferenciais.json), que o dono edita sem mexer em código.
+interface Props {
+  /** Vem antes da logo, que fecha o título fazendo o papel da palavra "HEAL". */
+  titulo?: string;
+  fundo?: 'wash' | 'branco';
+}
+
+const { titulo = 'Por que comprar na', fundo = 'wash' } = Astro.props;
+
+const itens = await getCollection('diferenciais');
+---
+
+<section class:list={['por-que', fundo]}>
+  <div class="container">
+    <h2 class="titulo reveal">
+      {titulo} <Image class="marca" src={logoPreta} alt="HEAL" width={120} densities={[2, 3]} />
+    </h2>
+
+    <ul class="motivos">
+      {
+        itens.map((item, i) => (
+          <li class="motivo reveal" style={`--i:${i}`}>
+            <b>{item.data.titulo}</b>
+            <p>{item.data.texto}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .por-que {
+    padding-block: clamp(4rem, 12vh, 8rem);
+  }
+
+  .wash {
+    background: var(--wash);
+  }
+
+  .titulo {
+    font-family: var(--display);
+    font-weight: 400;
+    font-stretch: 104%;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    margin-bottom: clamp(2.5rem, 6vh, 4rem);
+  }
+
+  /* A logo entra como se fosse a palavra "HEAL": a tinta precisa ficar na altura de
+     caixa alta e pousar na linha de base. O PNG tem margem transparente medida no
+     arquivo (14,9% à esquerda, 13,5% à direita, 16,4% embaixo, tinta = 68,4% da
+     altura da caixa), e são esses números que as margens negativas descontam. */
+  .marca {
+    display: inline-block;
+    width: auto;
+    height: 1.05em;
+    vertical-align: baseline;
+    margin-inline: -0.313em -0.284em;
+    margin-bottom: -0.172em;
+  }
+
+  .motivos {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1.4rem, 3vw, 2.6rem);
+  }
+
+  .motivo {
+    border-top: 1px solid var(--line-ink);
+    transition-delay: calc(var(--i) * 90ms);
+  }
+
+  .motivo b {
+    display: block;
+    padding-top: 1rem;
+    margin-bottom: 0.6rem;
+    font-family: var(--display);
+    font-weight: 500;
+    font-stretch: 106%;
+    font-size: clamp(1.15rem, 1.9vw, 1.4rem);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .motivo p {
+    max-width: 34ch;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--ink-dim);
+  }
+
+  @media (max-width: 1024px) {
+    .motivos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem clamp(1.4rem, 3vw, 2.6rem);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .motivos {
+      grid-template-columns: 1fr;
+      gap: 1.6rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .motivo {
+      transition-delay: 0s;
+    }
+  }
+</style>
